@@ -1,0 +1,58 @@
+"""Backfill TLC months: download -> lake -> staging -> dims -> fact, one mapped task set per month."""
+
+from _common import DEFAULT_ARGS, START
+from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
+from airflow.sdk import dag, get_current_context, task
+
+from fleet.pipelines import tasks
+
+DAG_ID = "tlc_backfill"
+
+
+def _run_id() -> str:
+    return get_current_context()["run_id"]
+
+
+@dag(
+    dag_id=DAG_ID,
+    schedule=None,
+    start_date=START,
+    catchup=False,
+    default_args=DEFAULT_ARGS,
+    params={"months": ["2024-01"]},
+    tags=["fleet", "batch"],
+)
+def tlc_backfill():
+    @task
+    def list_months() -> list[str]:
+        ctx = get_current_context()
+        conf = ctx["dag_run"].conf or {}
+        return list(conf.get("months") or ctx["params"]["months"])
+
+    @task
+    def build_dims() -> None:
+        tasks.build_dims(DAG_ID, _run_id())
+
+    @task
+    def extract(month: str) -> str:
+        return tasks.extract_month(DAG_ID, _run_id(), month)
+
+    @task
+    def load_staging(month: str) -> str:
+        return tasks.load_staging_month(DAG_ID, _run_id(), month)
+
+    @task
+    def build_fact(month: str) -> str:
+        return tasks.build_fact_month(DAG_ID, _run_id(), month)
+
+    months = list_months()
+    dims = build_dims()
+    facts = build_fact.expand(month=load_staging.expand(month=extract.expand(month=months)))
+    dims >> facts
+    # Freshness only matters for the live ops feed, so the post-backfill run skips it.
+    facts >> TriggerDagRunOperator(
+        task_id="trigger_data_quality", trigger_dag_id="data_quality", conf={"freshness_minutes": None}
+    )
+
+
+tlc_backfill()
