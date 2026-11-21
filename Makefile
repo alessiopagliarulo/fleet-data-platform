@@ -1,0 +1,24 @@
+.PHONY: check e2e bench up down docs
+
+check:  ## lint + unit tests, no Docker
+	uv run ruff check .
+	uv run ruff format --check .
+	uv run pytest -q
+
+up:
+	docker compose up -d --build --wait
+
+down:
+	docker compose down
+
+e2e:  ## full stack: backfill, simulator, CDC, DQ, API, agent
+	bash scripts/e2e.sh
+
+bench:  ## writes results/*.json (stack must be up)
+	uv run python scripts/bench_load.py
+	uv run python scripts/dq_report.py
+	uv run python scripts/bench_api.py
+	uv run python scripts/eval_agent.py
+
+docs:
+	uv run python -m fleet.semantic.docs > docs/metrics.md

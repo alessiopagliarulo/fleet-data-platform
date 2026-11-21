@@ -1,0 +1,104 @@
+# The semantic layer: the single source of metric definitions.
+# Read by the API (/metrics), the LLM agent (list_metrics tool) and the docs generator (docs/metrics.md).
+# SQL is T-SQL over the fact alias `f`. Dimension joins are added only when a dimension is used.
+version: 1
+base_table: dw.fact_trip
+base_alias: f
+date_join: "JOIN dw.dim_date d ON d.date_key = f.pickup_date_key"
+base_filters:
+  - "f.is_deleted = 0"
+
+joins:
+  pickup_zone: "JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk"
+  dropoff_zone: "JOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk"
+  vendor: "JOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id"
+  payment_type: "JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id"
+
+dimensions:
+  - name: pickup_borough
+    description: Borough where the trip started.
+    sql: pz.borough
+    join: pickup_zone
+  - name: pickup_zone
+    description: Taxi zone where the trip started.
+    sql: pz.zone_name
+    join: pickup_zone
+  - name: dropoff_borough
+    description: Borough where the trip ended.
+    sql: dz.borough
+    join: dropoff_zone
+  - name: vendor
+    description: Technology vendor that reported the trip.
+    sql: v.vendor_name
+    join: vendor
+  - name: payment_type
+    description: How the rider paid.
+    sql: p.payment_name
+    join: payment_type
+  - name: pickup_hour
+    description: Hour of day (0-23) of pickup.
+    sql: DATEPART(hour, f.pickup_at)
+  - name: day_of_week
+    description: Day of week of pickup, 1 = Monday.
+    sql: d.day_of_week
+
+grains:
+  day: d.[date]
+  week: d.week_start
+  month: DATEFROMPARTS(d.[year], d.[month], 1)
+
+metrics:
+  - name: completed_trips
+    description: Number of completed trips.
+    sql: COUNT(*)
+    filters: ["f.trip_status = 'completed'"]
+    unit: trips
+    owner: fleet-analytics
+  - name: total_revenue
+    description: Sum of total_amount (fare, tips, tolls, fees) on completed trips.
+    sql: SUM(f.total_amount)
+    filters: ["f.trip_status = 'completed'"]
+    unit: usd
+    owner: fleet-analytics
+  - name: avg_fare
+    description: Average base fare on completed trips, before tips, tolls and fees.
+    sql: AVG(CAST(f.fare_amount AS FLOAT))
+    filters: ["f.trip_status = 'completed'"]
+    unit: usd
+    owner: fleet-analytics
+  - name: revenue_per_mile
+    description: Total revenue divided by total miles on completed trips with distance above 0.
+    sql: SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0)
+    filters: ["f.trip_status = 'completed'", "f.trip_distance_mi > 0"]
+    unit: usd_per_mile
+    owner: fleet-analytics
+  - name: avg_trip_distance_mi
+    description: Average trip distance in miles on completed trips.
+    sql: AVG(CAST(f.trip_distance_mi AS FLOAT))
+    filters: ["f.trip_status = 'completed'"]
+    unit: miles
+    owner: fleet-analytics
+  - name: avg_trip_duration_min
+    description: Average minutes from pickup to dropoff on completed trips between 1 and 180 minutes.
+    sql: AVG(CAST(f.duration_min AS FLOAT))
+    filters: ["f.trip_status = 'completed'", "f.duration_min BETWEEN 1 AND 180"]
+    unit: minutes
+    owner: fleet-analytics
+  - name: tip_rate
+    description: Tips divided by base fare on completed credit-card trips (cash tips are not recorded).
+    sql: SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0)
+    filters: ["f.trip_status = 'completed'", "f.payment_type_id = 1"]
+    unit: ratio
+    owner: fleet-analytics
+  - name: avg_passengers
+    description: Average passengers per completed trip, where passenger count is reported.
+    sql: AVG(CAST(f.passenger_count AS FLOAT))
+    filters: ["f.trip_status = 'completed'", "f.passenger_count IS NOT NULL"]
+    unit: passengers
+    owner: fleet-analytics
+  - name: cancellation_rate
+    description: Share of requested trips that were cancelled. Live operational trips only (source 'ops').
+    sql: SUM(CASE WHEN f.trip_status = 'cancelled' THEN 1 ELSE 0 END) * 1.0 / NULLIF(COUNT(*), 0)
+    filters: ["f.source_system = 'ops'"]
+    unit: ratio
+    owner: fleet-operations
