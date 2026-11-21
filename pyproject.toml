@@ -46,6 +46,7 @@ addopts = "-m 'not docker'"
 [tool.ruff]
 line-length = 110
 target-version = "py312"
+src = ["src"]
 extend-exclude = ["docs"]
 
 [tool.ruff.lint]
