@@ -16,13 +16,21 @@ def test_column_mapping_uses_ddl_names():
     rows = next(
         staging.iter_batches(FIXTURES / "yellow_sample.parquet", "2024-01-r1", "yellow_sample.parquet")
     )
-    assert len(rows) == staging.READ_BATCH_ROWS
+    assert len(rows) == min(staging.READ_BATCH_ROWS, 10_000)  # the fixture has 10k rows
     named = dict(zip(staging.STAGING_COLUMNS, rows[0], strict=True))
     assert named["batch_id"] == "2024-01-r1"
     assert named["source_row"] == 0
     assert isinstance(named["pickup_at"], datetime)
     assert named["pu_zone_id"] is not None and named["payment_type_id"] is not None
     assert len(staging.STAGING_COLUMNS) == 3 + len(staging.COLUMN_MAP)
+
+
+def test_bulk_copy_column_ids_follow_ddl_order():
+    ddl = (FIXTURES.parents[1] / "sql" / "ddl" / "02_dw.sql").read_text()
+    body = ddl.split("CREATE TABLE staging.yellow_trips (")[1].split(");")[0]
+    ddl_columns = [line.split()[0] for line in body.strip().splitlines()]
+    ids = staging.STAGING_COLUMN_IDS
+    assert [ddl_columns[i - 1] for i in ids] == staging.STAGING_COLUMNS
 
 
 def test_source_row_is_file_row_index_across_batches():
@@ -93,3 +101,12 @@ def test_scd2_sql_hashes_the_three_attributes_and_closes_old_rows():
     assert "SHA2_256" in sql and "'|'" in sql
     assert "valid_to = %(now)s, is_current = 0" in sql
     assert "m.action = 'UPDATE'" in sql
+
+
+def test_trino_statements_are_single_statements_without_comments():
+    from fleet.pipelines import tasks
+
+    statements = tasks.trino_statements()
+    assert len(statements) == 3
+    assert statements[0].startswith("CREATE SCHEMA") and statements[2].startswith("CALL")
+    assert all(";" not in s and "--" not in s for s in statements)

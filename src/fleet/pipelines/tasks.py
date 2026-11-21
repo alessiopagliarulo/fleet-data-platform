@@ -5,18 +5,20 @@ The DAG files only call these. Nothing here imports airflow, so tests and script
 
 from contextlib import closing
 
-from fleet.config import get_settings
+from fleet.config import REPO_ROOT, get_settings
 from fleet.db import mssql_connect, trino_connect
 from fleet.pipelines import cdc, dims, dq, extract, fact, staging
 from fleet.pipelines.runlog import run_logged
 
+ETL_QUERY_TIMEOUT_S = 1800  # a month's MERGE runs for minutes; the 30 s default is for API reads
+
 
 def _dw():
-    return closing(mssql_connect(get_settings().mssql_dw_db, "etl"))
+    return closing(mssql_connect(get_settings().mssql_dw_db, "etl", timeout=ETL_QUERY_TIMEOUT_S))
 
 
 def _ops():
-    return closing(mssql_connect(get_settings().mssql_ops_db, "etl"))
+    return closing(mssql_connect(get_settings().mssql_ops_db, "etl", timeout=ETL_QUERY_TIMEOUT_S))
 
 
 def extract_month(dag_id: str, run_id: str, month: str) -> str:
@@ -24,6 +26,28 @@ def extract_month(dag_id: str, run_id: str, month: str) -> str:
         extract.upload_month(month)
         stats.rows_written = 1
     return month
+
+
+TRINO_SQL_DIR = REPO_ROOT / "sql" / "trino"
+
+
+def trino_statements() -> list[str]:
+    """The lake DDL and partition sync, one statement per file, comments and trailing ';' removed."""
+    statements = []
+    for path in sorted(TRINO_SQL_DIR.glob("*.sql")):
+        lines = [ln for ln in path.read_text().splitlines() if not ln.lstrip().startswith("--")]
+        statements.append("\n".join(lines).strip().rstrip(";"))
+    return statements
+
+
+def sync_lake(dag_id: str, run_id: str) -> None:
+    """Create the lake table if needed and register new year=/month= partitions (idempotent)."""
+    with run_logged(dag_id, "sync_lake", run_id) as stats, closing(trino_connect(catalog="lake")) as trino:
+        cur = trino.cursor()
+        for sql in trino_statements():
+            cur.execute(sql)
+            cur.fetchall()
+        stats.rows_written = 1
 
 
 def load_staging_month(dag_id: str, run_id: str, month: str) -> str:

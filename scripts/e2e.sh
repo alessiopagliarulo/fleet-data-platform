@@ -14,7 +14,14 @@ record() { # name, status
 }
 step() { # name, command...
   local name=$1; shift
-  if "$@"; then record "$name" PASS; else record "$name" FAIL; fi
+  if "$@"; then record "$name" PASS; else record "$name" FAIL; summary; fi
+}
+summary() {
+  echo
+  printf '%-34s %s\n' STEP RESULT
+  for r in "${RESULTS[@]}"; do printf '%-34s %s\n' "${r%%|*}" "${r##*|}"; done
+  if [ "$FAILED" = 0 ]; then echo "E2E PASS"; else echo "E2E FAIL"; fi
+  exit "$FAILED"
 }
 
 dc() { docker compose "$@"; }
@@ -32,7 +39,11 @@ run_dag() {
   deadline=$((SECONDS + timeout))
   while [ $SECONDS -lt "$deadline" ]; do
     state=$(af dags list-runs "$dag" -o json 2>/dev/null |
-      python3 -c "import sys,json; print(next((r['state'] for r in json.load(sys.stdin) if r['run_id']=='$run_id'),''))" || true)
+      python3 -c "
+import sys, json
+t = sys.stdin.read(); i = t.find('[')  # the CLI can print warnings before the JSON
+runs = json.loads(t[i:]) if i >= 0 else []
+print(next((r['state'] for r in runs if r['run_id'] == '$run_id'), ''))" || true)
     case $state in
       success) return 0 ;;
       failed) echo "$dag run $run_id failed" >&2; return 1 ;;
@@ -43,12 +54,13 @@ run_dag() {
   return 1
 }
 
-# Create the lake table (idempotent) and register the partitions the backfill wrote.
-sync_lake() {
-  local f
-  for f in 01_lake_schema 02_yellow_trips 03_sync_partitions; do
-    dc exec -T trino trino --file "/sql/trino/$f.sql" || return 1
-  done
+# The backfill's sync_lake task registers partitions; check Trino can read the month back.
+lake_has_rows() {
+  local n
+  n=$(dc exec -T trino trino --output-format TSV \
+    --execute "SELECT count(*) FROM lake.raw.yellow_trips WHERE year = 2024 AND month = 1" | tr -d '"')
+  echo "lake rows 2024-01: $n"
+  [ "${n:-0}" -gt 0 ]
 }
 
 db_init_ok() { [ "$(dc ps -a db-init --format '{{.ExitCode}}')" = 0 ]; }
@@ -58,7 +70,7 @@ api() { curl -fsS --max-time 60 -H "X-API-Key: ${API_KEY}" "$@"; }
 step "stack up" make up
 step "db-init finished" db_init_ok
 step "tlc_backfill 2024-01" run_dag tlc_backfill '{"months": ["2024-01"]}' 3600
-step "lake partitions synced" sync_lake
+step "lake readable via Trino" lake_has_rows
 
 # Replace the always-on simulator with a bounded 5 minute run so the change set is known.
 dc stop simulator >/dev/null
@@ -78,10 +90,9 @@ else
   echo "ANTHROPIC_API_KEY is empty: skipping POST /ask"
   record "POST /ask" SKIP
 fi
+# The CDC test expects a quiet source table, so pause the live simulator while the docker tests run.
+dc stop simulator >/dev/null
 step "pytest -m docker" uv run pytest -m docker -q
+dc start simulator >/dev/null
 
-echo
-printf '%-34s %s\n' STEP RESULT
-for r in "${RESULTS[@]}"; do printf '%-34s %s\n' "${r%%|*}" "${r##*|}"; done
-if [ "$FAILED" = 0 ]; then echo "E2E PASS"; else echo "E2E FAIL"; fi
-exit "$FAILED"
+summary

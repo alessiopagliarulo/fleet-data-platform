@@ -15,7 +15,7 @@ WITH d AS (
 )
 MERGE dw.dim_date AS t
 USING (
-    SELECT dt, DATEDIFF(day, '1900-01-01', dt) %% 7 AS dow0 FROM d  -- 1900-01-01 was a Monday
+    SELECT dt, DATEDIFF(day, '1900-01-01', dt) % 7 AS dow0 FROM d  -- 1900-01-01 was a Monday
 ) AS s ON t.date_key = YEAR(s.dt) * 10000 + MONTH(s.dt) * 100 + DAY(s.dt)
 WHEN NOT MATCHED THEN INSERT (date_key, [date], [year], [quarter], [month], month_name, [day],
                               day_of_week, day_name, is_weekend, week_start)

@@ -75,3 +75,10 @@ def test_loaded_months_parses_file_names():
         ]
     )
     assert dq.loaded_months(conn) == ["2024-01", "2024-02"]
+
+
+def test_negative_fare_count_skips_refund_payment_types():
+    from fleet.pipelines import dq
+
+    sql = dq._stats_sql("staging.yellow_trips", "source_row", "1 = 1")
+    assert "fare_amount < 0 AND ISNULL(payment_type_id, 0) NOT IN (3, 4, 6)" in sql

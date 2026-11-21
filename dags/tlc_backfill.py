@@ -42,15 +42,21 @@ def tlc_backfill():
         return tasks.load_staging_month(DAG_ID, _run_id(), month)
 
     @task
+    def sync_lake(_months: list[str]) -> None:
+        tasks.sync_lake(DAG_ID, _run_id())
+
+    @task
     def build_fact(month: str) -> str:
         return tasks.build_fact_month(DAG_ID, _run_id(), month)
 
     months = list_months()
     dims = build_dims()
-    facts = build_fact.expand(month=load_staging.expand(month=extract.expand(month=months)))
+    extracted = extract.expand(month=months)
+    lake = sync_lake(extracted)
+    facts = build_fact.expand(month=load_staging.expand(month=extracted))
     dims >> facts
     # Freshness only matters for the live ops feed, so the post-backfill run skips it.
-    facts >> TriggerDagRunOperator(
+    [facts, lake] >> TriggerDagRunOperator(
         task_id="trigger_data_quality", trigger_dag_id="data_quality", conf={"freshness_minutes": None}
     )
 

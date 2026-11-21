@@ -8,6 +8,9 @@ from fleet.pipelines.fact import month_bounds
 
 MAX_NULL_RATE = 0.01
 MAX_NEGATIVE_FARE_RATE = 0.01
+# TLC books refunds as negative fares on these payment types (No charge, Dispute, Voided trip), so only
+# negatives on other types are defects. 2024-01: 1.26% negative overall, 0.35% outside these types.
+REVERSAL_PAYMENT_TYPES = (3, 4, 6)
 RECONCILE_TOLERANCE = 0.001  # 0.1%
 KEY_COLUMNS = ("pickup_at", "dropoff_at", "total_amount", "trip_distance_mi")
 
@@ -103,7 +106,8 @@ def _stats_from_row(row) -> dict:
 def _stats_sql(table: str, key: str, where: str) -> str:
     nulls = ", ".join(f"SUM(CASE WHEN {c} IS NULL THEN 1 ELSE 0 END)" for c in KEY_COLUMNS)
     return (
-        f"SELECT COUNT(*), {nulls}, SUM(CASE WHEN fare_amount < 0 THEN 1 ELSE 0 END), "
+        f"SELECT COUNT(*), {nulls}, SUM(CASE WHEN fare_amount < 0 AND ISNULL(payment_type_id, 0) "
+        f"NOT IN ({', '.join(map(str, REVERSAL_PAYMENT_TYPES))}) THEN 1 ELSE 0 END), "
         f"COUNT(*) - COUNT(DISTINCT {key}) FROM {table} WHERE {where}"
     )
 

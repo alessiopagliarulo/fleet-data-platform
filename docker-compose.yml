@@ -27,6 +27,7 @@ x-airflow: &airflow
     AIRFLOW__API__SECRET_KEY: dev-only-api-secret
   volumes:
     - ./dags:/opt/airflow/dags
+    - ./src:/opt/fleet/src:ro  # editable install: code changes apply without a rebuild
   depends_on:
     postgres: {condition: service_healthy}
     airflow-init: {condition: service_completed_successfully}

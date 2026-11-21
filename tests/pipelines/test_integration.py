@@ -1,10 +1,13 @@
 """Needs the docker compose stack (SQL Server with CDC and the capture job). Run by `make e2e`."""
 
-import shutil
 import time
 from contextlib import closing
+from datetime import timedelta
 from pathlib import Path
 
+import pyarrow as pa
+import pyarrow.compute as pc
+import pyarrow.parquet as pq
 import pytest
 
 from fleet.config import get_settings
@@ -37,43 +40,63 @@ def scalar(conn, sql, params=None):
     return value
 
 
+# The stack's warehouse holds the real 2024-01 backfill, so these tests must leave it as they found it:
+# the sample is shifted into 2023-12 (a month the backfill never loads) and deleted afterwards.
+TEST_MONTH = "2023-12"
+TEST_TRIP_IDS = "source_system = 'tlc' AND source_trip_id / 100000000 = 202312"
+
+
+def shifted_sample(path: Path) -> None:
+    table = pq.read_table(FIXTURES / "yellow_sample.parquet")
+    for col in ("tpep_pickup_datetime", "tpep_dropoff_datetime"):
+        i = table.schema.get_field_index(col)
+        shifted = pc.subtract(table[col], pa.scalar(timedelta(days=31), pa.duration("us")))
+        table = table.set_column(i, col, shifted.cast(table.schema.field(col).type))
+    pq.write_table(table, path)
+
+
 def test_backfill_fixture_loads_and_rerun_is_idempotent(dw, tmp_path):
     dims.build_dim_date(dw)
-    dims.load_zones_staging(dw, FIXTURES / "taxi_zone_lookup.csv")
-    dims.merge_zones_scd2(dw)
-    path = tmp_path / month_file("2024-01")
-    shutil.copy(FIXTURES / "yellow_sample.parquet", path)
+    path = tmp_path / month_file(TEST_MONTH)
+    shifted_sample(path)
 
     def run():
-        staging.load_staging(dw, path, "2024-01", "itest")
-        return fact.load_fact_month(dw, "2024-01")
+        staging.load_staging(dw, path, TEST_MONTH, "itest")
+        return fact.load_fact_month(dw, TEST_MONTH)
 
-    first = run()
-    count = scalar(
-        dw, "SELECT COUNT(*) FROM dw.fact_trip WHERE source_system = 'tlc' AND pickup_date_key < 20240201"
-    )
-    second = run()
-    assert first == second
-    assert count == first["rows_merged"] <= 10000
-    assert (
-        scalar(dw, "SELECT COUNT(*) FROM staging.yellow_trips WHERE source_file = %s", (path.name,)) == 10000
-    )
-    dup = (
-        "SELECT COUNT(*) FROM (SELECT 1 x FROM dw.fact_trip "
-        "GROUP BY source_system, source_trip_id HAVING COUNT(*) > 1) d"
-    )
-    assert scalar(dw, dup) == 0
+    try:
+        first = run()
+        count = scalar(dw, f"SELECT COUNT(*) FROM dw.fact_trip WHERE {TEST_TRIP_IDS}")
+        second = run()
+        assert first == second
+        assert count == first["rows_merged"] <= 10000
+        staged = "SELECT COUNT(*) FROM staging.yellow_trips WHERE source_file = %s"
+        assert scalar(dw, staged, (path.name,)) == 10000
+        dup = (
+            "SELECT COUNT(*) FROM (SELECT 1 x FROM dw.fact_trip "
+            "GROUP BY source_system, source_trip_id HAVING COUNT(*) > 1) d"
+        )
+        assert scalar(dw, dup) == 0
+    finally:
+        cur = dw.cursor()
+        cur.execute(f"DELETE FROM dw.fact_trip WHERE {TEST_TRIP_IDS}")
+        cur.execute("DELETE FROM staging.yellow_trips WHERE source_file = %s", (path.name,))
+        dw.commit()
 
 
 def test_scd2_rename_closes_old_version(dw):
     dims.load_zones_staging(dw, FIXTURES / "taxi_zone_lookup.csv")
     dims.merge_zones_scd2(dw)
     name = f"Renamed {int(time.time())}"
-    assert dims.apply_zone_changes(dw, {161: name})["changed_zones"] == 1
-    assert dims.apply_zone_changes(dw, {161: name})["changed_zones"] == 0
-    versions = scalar(dw, "SELECT COUNT(*) FROM dw.dim_zone WHERE zone_id = 161")
-    current = scalar(dw, "SELECT COUNT(*) FROM dw.dim_zone WHERE zone_id = 161 AND is_current = 1")
-    assert versions >= 2 and current == 1
+    try:
+        assert dims.apply_zone_changes(dw, {161: name})["changed_zones"] == 1
+        assert dims.apply_zone_changes(dw, {161: name})["changed_zones"] == 0
+        versions = scalar(dw, "SELECT COUNT(*) FROM dw.dim_zone WHERE zone_id = 161")
+        current = scalar(dw, "SELECT COUNT(*) FROM dw.dim_zone WHERE zone_id = 161 AND is_current = 1")
+        assert versions >= 2 and current == 1
+    finally:  # put the real name back as the current version
+        dims.load_zones_staging(dw, FIXTURES / "taxi_zone_lookup.csv")
+        dims.merge_zones_scd2(dw)
 
 
 def wait_for_capture(ops, trip_ids, timeout=120):
