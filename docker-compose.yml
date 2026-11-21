@@ -1,0 +1,199 @@
+# Whole platform. Inside compose, hostnames are service names; the x-fleet-env block overrides the
+# localhost values from .env (which host-side tools such as pytest keep using).
+x-fleet-env: &fleet-env
+  MSSQL_HOST: sqlserver
+  MSSQL_PORT: "1433"
+  TRINO_HOST: trino
+  TRINO_PORT: "8080"
+  REDIS_URL: redis://redis:6379/0
+  MINIO_ENDPOINT: http://minio:9000
+
+x-airflow: &airflow
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  image: fleet-airflow:3.4.0
+  env_file: .env
+  environment:
+    <<: *fleet-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__API_AUTH__JWT_SECRET: dev-only-jwt-secret-change-me-0123456789
+    AIRFLOW__API__SECRET_KEY: dev-only-api-secret
+  volumes:
+    - ./dags:/opt/airflow/dags
+  depends_on:
+    postgres: {condition: service_healthy}
+    airflow-init: {condition: service_completed_successfully}
+    sqlserver: {condition: service_healthy}
+    minio: {condition: service_healthy}
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
+    platform: linux/amd64  # no ARM image; runs under Rosetta on Apple Silicon
+    env_file: .env
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_AGENT_ENABLED: "true"  # CDC capture jobs run in SQL Agent
+      MSSQL_MEMORY_LIMIT_MB: "2560"
+    ports: ["1433:1433"]
+    volumes: [mssql-data:/var/opt/mssql]
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q "SELECT 1" -b']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  db-init:
+    build: docker/db-init
+    platform: linux/amd64
+    env_file: .env
+    environment: *fleet-env
+    volumes: [./sql/ddl:/sql/ddl:ro]
+    depends_on:
+      sqlserver: {condition: service_healthy}
+    restart: "no"
+    mem_limit: 256m
+
+  minio:
+    image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+    env_file: .env
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [minio-data:/bitnami/minio/data]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio-init:
+    image: bitnamilegacy/minio-client:2025.7.21-debian-12-r3
+    env_file: .env
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - mc alias set local http://minio:9000 "$$MINIO_ACCESS_KEY" "$$MINIO_SECRET_KEY" && mc mb --ignore-existing "local/$$LAKE_BUCKET"
+    depends_on:
+      minio: {condition: service_healthy}
+    restart: "no"
+    mem_limit: 128m
+
+  trino:
+    image: trinodb/trino:484
+    env_file: .env
+    environment: *fleet-env  # catalog files read these via ${ENV:...}
+    ports: ["8080:8080"]
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+      - ./sql/trino:/sql/trino:ro
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+      minio-init: {condition: service_completed_successfully}
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "trino --execute 'SELECT 1' >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow
+    command: ["db", "migrate"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    restart: "no"
+    mem_limit: 768m
+
+  airflow:  # Airflow 3 api-server (UI and API); scheduler and dag-processor are separate services
+    <<: *airflow
+    command: ["api-server"]
+    ports: ["8081:8080"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  airflow-scheduler:
+    <<: *airflow
+    command: ["scheduler"]
+    mem_limit: 1536m
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: ["dag-processor"]
+    mem_limit: 1g
+
+  redis:
+    image: redis:7.4.12-alpine
+    ports: ["6379:6379"]
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    env_file: .env
+    environment: *fleet-env
+    ports: ["8000:8000"]
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      trino: {condition: service_healthy}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  simulator:  # runs until stopped; the e2e script runs a bounded copy with SIM_MINUTES instead
+    build:
+      context: .
+      dockerfile: docker/simulator/Dockerfile
+    env_file: .env
+    environment:
+      <<: *fleet-env
+      SIM_TRIPS_PER_MIN: ${SIM_TRIPS_PER_MIN:-60}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  mssql-data:
+  minio-data:
+  postgres-data:
