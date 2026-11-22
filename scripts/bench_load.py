@@ -1,7 +1,8 @@
 # ruff: noqa: E501, S311  (long SQL strings; seeded RNG is not security related)
 """Load benchmark: the same change set loaded by a full reload vs an incremental CDC run.
 
-Needs the stack up (SQL Server with CDC and the capture job running). Steps:
+Needs the stack up (SQL Server with CDC and the capture job running) and no other writer or CDC run:
+`make bench` pauses the simulator and the trips_cdc DAG. Steps:
 1. seed BASE_ROWS marker trips into fleet_ops and sync them to the DW with CDC;
 2. apply one change set of N changes (inserts, updates, deletes) to those trips;
 3. time a full reload of every ops row into the fact (rolled back, so the DW is unchanged);
@@ -38,7 +39,8 @@ def seed(cur, rows: int) -> int:
 
 
 def captured(cur) -> int:
-    cur.execute("SELECT COUNT(*) FROM cdc.dbo_trips_CT")
+    """Change rows for benchmark trips only. NOLOCK: a locking count deadlocks with the capture job."""
+    cur.execute(f"SELECT COUNT(*) FROM cdc.dbo_trips_CT WITH (NOLOCK) WHERE {MARK}")
     return cur.fetchone()[0]
 
 
@@ -89,8 +91,8 @@ def backfill_numbers(dw_conn) -> dict:
     cur.execute(
         "SELECT task_id, rows_written, DATEDIFF_BIG(MILLISECOND, started_at, ended_at) FROM ("
         "SELECT *, ROW_NUMBER() OVER (PARTITION BY task_id ORDER BY run_id DESC) AS rn FROM ops.pipeline_runs "
-        "WHERE dag_id = 'tlc_backfill' AND status = 'success' AND (task_id LIKE 'load_staging[%' "
-        "OR task_id LIKE 'build_fact[%')) r WHERE rn = 1 ORDER BY task_id"
+        "WHERE dag_id = 'tlc_backfill' AND status = 'success' AND (task_id LIKE 'load_staging[[]%' "
+        "OR task_id LIKE 'build_fact[[]%')) r WHERE rn = 1 ORDER BY task_id"
     )
     out = {}
     for task_id, rows, ms in cur.fetchall():
@@ -111,11 +113,15 @@ def main() -> None:
     s = get_settings()
 
     with (
-        closing(mssql_connect(s.mssql_ops_db, "etl")) as ops,
-        closing(mssql_connect(s.mssql_dw_db, "etl")) as dw,
+        closing(mssql_connect(s.mssql_ops_db, "etl", timeout=1800)) as ops,
+        closing(mssql_connect(s.mssql_dw_db, "etl", timeout=1800)) as dw,
     ):
         cur = ops.cursor()
         start = captured(cur)
+        cur.execute(f"DELETE FROM dbo.trips WHERE {MARK}")  # leftovers from an interrupted run
+        start += cur.rowcount
+        ops.commit()
+        wait_for_capture(ops, start)
         seed(cur, args.base_rows)
         ops.commit()
         wait_for_capture(ops, start + args.base_rows)
