@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-11-22T20:33:05+00:00",
+  "git_sha": "32e4f6b",
+  "baseline": "uncached: cache flushed before every request",
+  "numbers": {
+    "requests": 200,
+    "distinct_requests": 40,
+    "cold": {
+      "p50_ms": 68.61,
+      "p95_ms": 100.37,
+      "p99_ms": 165.77,
+      "cache_hit_rate": 0.0
+    },
+    "warm": {
+      "p50_ms": 0.9,
+      "p95_ms": 1.28,
+      "p99_ms": 1.5,
+      "cache_hit_rate": 1.0
+    },
+    "p50_speedup": 76.1
+  }
+}

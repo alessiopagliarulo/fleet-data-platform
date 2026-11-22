@@ -4,8 +4,39 @@ Airflow ELT and CDC into a SQL Server star schema, Trino federated queries over 
 a FastAPI metrics API and an LLM agent that answers fleet metric questions with checked, read-only SQL.
 Built on NYC TLC 2024 Yellow Taxi trips as a stand-in for ride-hail fleet data.
 
-Status: under construction. Results and run instructions land here once `make bench` writes `results/`.
+```
+TLC Parquet -> MinIO lake (raw/) --Trino (hive)--+
+                   |                             +-- Trino federated reconciliation
+                   +--Airflow ELT--> SQL Server DW
+Simulator -> SQL Server OLTP (CDC on) --Airflow CDC (LSN watermark, MERGE)--> DW
+DW -> FastAPI (async, pooled, Redis cache) -> /metrics, /pipeline/health, /ask (LLM agent)
+```
 
-- `make check`: lint and unit tests (no Docker)
-- `make e2e`: full stack end to end
-- Metric definitions: [docs/metrics.md](docs/metrics.md)
+Details: [docs/architecture.md](docs/architecture.md), [docs/runbook.md](docs/runbook.md),
+[docs/query-plans.md](docs/query-plans.md), metric definitions in [docs/metrics.md](docs/metrics.md)
+(generated from `semantic/metrics.yaml`).
+
+## Run it
+
+Needs Docker Desktop with 12 GB memory (on Apple Silicon, turn on Rosetta for x86/amd64 emulation:
+SQL Server has no ARM image).
+
+- `make check`: lint and unit tests, no Docker
+- `make e2e`: starts the stack, backfills 2024-01, runs the simulator 5 minutes, CDC, data quality,
+  the API checks and the Docker tests
+- `make bench`: writes the numbers below into `results/` (stack must be up)
+
+## Measured numbers
+
+From `results/*.json`, written by `make bench` on one laptop (Apple Silicon, SQL Server under Rosetta).
+
+| What | Result | Baseline |
+|---|---|---|
+| Incremental CDC load, 20,000 changes | 11.6 s, **9.2x faster** | full reload of all 176,378 ops rows: 106.5 s |
+| Backfill 2024-01 | 2,964,624 rows staged at 52,938 rows/s, 2,964,606 merged in 200 s | - |
+| API `/metrics/{name}` p50, 40 distinct requests | 0.9 ms cached, **76x faster** | uncached: 68.6 ms (p95 100.4 ms) |
+| Data quality on a seeded bad batch | 3 of 3 defect types caught (duplicates, null pickups, negative fares) | no checks: the batch loads unnoticed |
+| Data quality on 2024-01 | 16 of 16 checks pass | - |
+
+Agent execution accuracy (`results/agent_eval.json`) is not measured yet: it needs an Anthropic API key
+and reviewed gold answers in `eval/questions.yaml`.

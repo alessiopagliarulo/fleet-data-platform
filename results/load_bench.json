@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-11-22T20:37:28+00:00",
+  "git_sha": "c36976a",
+  "baseline": "full reload of every ops.trips row into dw.fact_trip (timed before commit, then rolled back)",
+  "numbers": {
+    "changes_applied": 20000,
+    "change_set": {
+      "inserts": 5000,
+      "updates": 14000,
+      "deletes": 1000,
+      "ct_rows": 34000
+    },
+    "ops_rows_at_load": 176378,
+    "full_reload": {
+      "seconds": 106.46,
+      "rows_loaded": 176378
+    },
+    "incremental_cdc": {
+      "seconds": 11.6,
+      "rows_read": 20000,
+      "rows_written": 20000
+    },
+    "speedup_x": 9.2,
+    "backfill": {
+      "build_fact[2024-01]": {
+        "rows": 2964606,
+        "seconds": 200.28,
+        "rows_per_sec": 14802
+      },
+      "load_staging[2024-01]": {
+        "rows": 2964624,
+        "seconds": 56.0,
+        "rows_per_sec": 52938
+      }
+    }
+  }
+}

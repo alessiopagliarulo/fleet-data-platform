@@ -1,0 +1,48 @@
+{
+  "generated_at": "2026-11-22T20:32:46+00:00",
+  "git_sha": "32e4f6b",
+  "baseline": "no checks (the seeded batch would load unnoticed without them)",
+  "numbers": {
+    "clean_data": {
+      "months": [
+        "2024-01"
+      ],
+      "checks_run": 16,
+      "passed": 16,
+      "failed": []
+    },
+    "seeded_bad_batch": {
+      "seeded_defects": {
+        "duplicate_rows": 50,
+        "null_pickup_rows": 100,
+        "negative_fare_rows": 100,
+        "rows": 1000
+      },
+      "checks_run": 7,
+      "passed": 4,
+      "failed": [
+        {
+          "check": "null_rate.pickup_at[seeded]",
+          "observed": 0.1,
+          "threshold": 0.01
+        },
+        {
+          "check": "duplicate_keys[seeded]",
+          "observed": 50,
+          "threshold": 0
+        },
+        {
+          "check": "negative_fare_rate[seeded]",
+          "observed": 0.1,
+          "threshold": 0.01
+        }
+      ],
+      "caught": [
+        "duplicate_keys",
+        "negative_fare_rate",
+        "null_rate.pickup_at"
+      ],
+      "all_expected_caught": true
+    }
+  }
+}
