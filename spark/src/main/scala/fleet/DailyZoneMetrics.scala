@@ -72,15 +72,15 @@ object DailyZoneMetrics {
       .withColumn("month", lit(mm.toInt))
       .cache()
     val rowsWritten = result.count()
+    val tripsInMonth = result.agg(sum("trips")).head().getLong(0) // from the cached result: no second read
     result
       .coalesce(1) // a few thousand rows: one file, not one per shuffle partition
       .write
       .mode(SaveMode.Overwrite)
       .partitionBy("year", "month")
       .parquet(s"s3a://$bucket/curated/daily_zone_metrics/")
-    val rowsRead = raw.count()
     val seconds = (System.nanoTime() - t0) / 1e9
-    println(f"""{"month": "$month", "rows_read": $rowsRead, "rows_written": $rowsWritten, "seconds": $seconds%.1f}""")
+    println(f"""{"month": "$month", "trips_in_month": $tripsInMonth, "rows_written": $rowsWritten, "seconds": $seconds%.1f}""")
     spark.stop()
   }
 }

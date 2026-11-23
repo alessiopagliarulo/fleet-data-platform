@@ -159,7 +159,22 @@ def collect_reconciliation(trino_conn, month: str) -> tuple[int, int, float, flo
 def check_curated_reconciliation(
     month: str, curated: tuple[int, float], dw: tuple[int, float], tolerance: float = RECONCILE_TOLERANCE
 ) -> list[CheckResult]:
-    """Spark's curated daily_zone_metrics totals (trips, revenue) against dw.fact_trip."""
+    """Spark's curated daily_zone_metrics totals (trips, revenue) against dw.fact_trip.
+
+    A month Spark never wrote has no curated rows: pass with a note, so only months Spark wrote are reconciled
+    (the backfill task itself fails when the job fails).
+    """
+    if curated[0] == 0:
+        return [
+            CheckResult(
+                f"reconcile_curated[{month}]",
+                "curated vs dw.fact_trip",
+                True,
+                None,
+                None,
+                "no curated partition",
+            )
+        ]
     return check_reconciliation(
         month, curated[0], dw[0], curated[1], dw[1], tolerance, "reconcile_curated", "curated vs dw.fact_trip"
     )

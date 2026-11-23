@@ -41,7 +41,7 @@ def tlc_backfill():
     def load_staging(month: str) -> str:
         return tasks.load_staging_month(DAG_ID, _run_id(), month)
 
-    @task
+    @task(max_active_tis_per_dag=1)  # the 2-core worker fits one driver plus one executor, not two jobs
     def spark_zone_metrics(month: str) -> str:
         return tasks.spark_daily_zone_metrics(DAG_ID, _run_id(), month)
 

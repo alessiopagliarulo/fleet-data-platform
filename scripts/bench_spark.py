@@ -8,6 +8,7 @@ Then compares trips and revenue totals. Writes results/spark_bench.json.
 Baseline: same daily zone aggregation as one Trino query over the raw lake.
 """
 
+import sys
 import time
 from contextlib import closing
 
@@ -75,7 +76,10 @@ def main() -> None:
         for sql in tasks.trino_statements():
             cur.execute(sql)  # idempotent: registers the partition Spark just wrote
             cur.fetchall()
+        timed_query(trino, RAW_SQL)  # warm-up: file listing and metadata caches, so the timed run is fair
         raw = timed_query(trino, RAW_SQL)
+        if raw["trips"] <= 0:
+            sys.exit("no raw trips for 2024-01: run tlc_backfill first")
         dw = timed_query(trino, DW_SQL)
         (c_trips, c_rev), _ = dq.collect_curated_reconciliation(trino, MONTH)
         cur.execute("SELECT count(*) FROM lake.curated.daily_zone_metrics WHERE year = 2024 AND month = 1")
@@ -86,6 +90,8 @@ def main() -> None:
     match = all(
         abs(spark[k] - other[k]) <= tol * abs(other[k]) for other in (raw, dw) for k in ("trips", "revenue")
     )
+    if not match:
+        sys.exit(f"totals do not match, not writing results: spark={spark} raw={raw} dw={dw}")
     numbers = {
         "month": MONTH,
         "spark_job": spark,

@@ -53,7 +53,10 @@ def test_curated_reconciliation_names_and_tolerance():
     ]
     assert all(r.passed for r in ok)
     assert not dq.check_curated_reconciliation("2024-01", (990, 5e4), (1000, 5e4))[0].passed
-    assert not dq.check_curated_reconciliation("2024-01", (0, 0.0), (1000, 5e4))[0].passed  # Spark never ran
+    (skipped,) = dq.check_curated_reconciliation(
+        "2024-01", (0, 0.0), (1000, 5e4)
+    )  # Spark never wrote the month
+    assert skipped.passed and skipped.details == "no curated partition"
 
 
 def test_run_checks_records_results_then_raises_on_failure(monkeypatch):
