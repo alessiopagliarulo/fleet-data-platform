@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-23T00:18:18+00:00",
+  "git_sha": "dd6e223",
+  "baseline": "same daily zone aggregation as one Trino query over the raw lake",
+  "numbers": {
+    "month": "2024-01",
+    "spark_job": {
+      "seconds": 15.06,
+      "rows": 6949,
+      "trips": 2964606,
+      "revenue": 79455941.5
+    },
+    "trino_over_raw_lake": {
+      "seconds": 0.45,
+      "rows": 6949,
+      "trips": 2964606,
+      "revenue": 79455941.5
+    },
+    "trino_over_warehouse": {
+      "seconds": 2.05,
+      "rows": 6949,
+      "trips": 2964606,
+      "revenue": 79455941.5
+    },
+    "totals_match_within_tolerance": true,
+    "tolerance": 0.001,
+    "speedup_vs_trino_raw_x": 0.03
+  }
+}

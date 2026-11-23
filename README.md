@@ -38,6 +38,7 @@ From `results/*.json`, written by `make bench` on one laptop (Apple Silicon, SQL
 | API `/metrics/{name}` p50, 40 distinct requests | 0.9 ms cached, **76x faster** | uncached: 68.6 ms (p95 100.4 ms) |
 | Data quality on a seeded bad batch | 3 of 3 defect types caught (duplicates, null pickups, negative fares) | no checks: the batch loads unnoticed |
 | Data quality on 2024-01 | 16 of 16 checks pass | - |
+| Spark (Scala) daily zone metrics, 2024-01 | 2,964,606 trips into 6,949 zone-day rows in 15.1 s, totals equal the warehouse | the same aggregation as one Trino query over the raw lake: 0.45 s (Spark pays off at larger scale, not one month) |
 
 Agent execution accuracy (`results/agent_eval.json`) is not measured yet: it needs an Anthropic API key
 and reviewed gold answers in `eval/questions.yaml`.
