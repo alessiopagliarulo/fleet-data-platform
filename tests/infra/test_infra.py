@@ -51,7 +51,14 @@ def test_trino_catalogs(catalog, connector):
 
 def test_lake_table_sql_present():
     files = sorted(p.name for p in (ROOT / "sql" / "trino").glob("*.sql"))
-    assert files == ["01_lake_schema.sql", "02_yellow_trips.sql", "03_sync_partitions.sql"]
+    assert files == [
+        "01_lake_schema.sql",
+        "02_yellow_trips.sql",
+        "03_sync_partitions.sql",
+        "04_curated_schema.sql",
+        "05_daily_zone_metrics.sql",
+        "06_sync_curated_partitions.sql",
+    ]
 
 
 def test_e2e_script_syntax():

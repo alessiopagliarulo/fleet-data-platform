@@ -41,6 +41,10 @@ def tlc_backfill():
     def load_staging(month: str) -> str:
         return tasks.load_staging_month(DAG_ID, _run_id(), month)
 
+    @task(max_active_tis_per_dag=1)  # the 2-core worker fits one driver plus one executor, not two jobs
+    def spark_zone_metrics(month: str) -> str:
+        return tasks.spark_daily_zone_metrics(DAG_ID, _run_id(), month)
+
     @task
     def sync_lake(_months: list[str]) -> None:
         tasks.sync_lake(DAG_ID, _run_id())
@@ -52,7 +56,8 @@ def tlc_backfill():
     months = list_months()
     dims = build_dims()
     extracted = extract.expand(month=months)
-    lake = sync_lake(extracted)
+    # Spark writes lake/curated, so the Trino sync (which also registers its partitions) runs after it.
+    lake = sync_lake(spark_zone_metrics.expand(month=extracted))
     facts = build_fact.expand(month=load_staging.expand(month=extracted))
     dims >> facts
     # Freshness only matters for the live ops feed, so the post-backfill run skips it.

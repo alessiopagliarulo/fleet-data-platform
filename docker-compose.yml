@@ -7,6 +7,7 @@ x-fleet-env: &fleet-env
   TRINO_PORT: "8080"
   REDIS_URL: redis://redis:6379/0
   MINIO_ENDPOINT: http://minio:9000
+  SPARK_REST_URL: http://spark-master:6066
 
 x-airflow: &airflow
   build:
@@ -33,6 +34,7 @@ x-airflow: &airflow
     airflow-init: {condition: service_completed_successfully}
     sqlserver: {condition: service_healthy}
     minio: {condition: service_healthy}
+    spark-master: {condition: service_healthy}
 
 services:
   sqlserver:
@@ -108,6 +110,42 @@ services:
       timeout: 10s
       retries: 30
       start_period: 30s
+
+  # Spark standalone cluster (about 2 GB in total). The Scala job is baked into the image; Airflow submits it
+  # through the master's REST port 6066. S3 credentials come from .env and are read by the job, not sent over REST.
+  spark-master:
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
+      target: runtime
+    image: fleet-spark:3.5.3
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master"]
+    environment:
+      SPARK_NO_DAEMONIZE: "true"
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_MASTER_OPTS: "-Dspark.master.rest.enabled=true"
+    ports: ["6066:6066", "8082:8080"]  # REST submission (bench_spark.py runs on the host) and the master UI
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080 >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  spark-worker:
+    image: fleet-spark:3.5.3
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    env_file: .env
+    environment:
+      <<: *fleet-env
+      SPARK_NO_DAEMONIZE: "true"
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_WORKER_CORES: "2"
+      SPARK_WORKER_MEMORY: 1g  # one 512m driver plus one 512m executor
+    depends_on:
+      spark-master: {condition: service_healthy}
+    mem_limit: 1536m
 
   postgres:
     image: postgres:16.16-alpine

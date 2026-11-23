@@ -71,6 +71,8 @@ def check_reconciliation(
     lake_sum: float,
     dw_sum: float,
     tolerance: float = RECONCILE_TOLERANCE,
+    name: str = "reconcile",
+    table: str = "lake vs dw.fact_trip",
 ) -> list[CheckResult]:
     def rel(a: float, b: float) -> float:
         return abs(a - b) / abs(a) if a else float(a != b)
@@ -79,12 +81,8 @@ def check_reconciliation(
     amount_detail = f"lake={lake_sum:.2f} dw={dw_sum:.2f}"
     c, s = rel(lake_count, dw_count), rel(lake_sum, dw_sum)
     return [
-        CheckResult(
-            f"reconcile_count[{month}]", "lake vs dw.fact_trip", c <= tolerance, c, tolerance, detail
-        ),
-        CheckResult(
-            f"reconcile_amount[{month}]", "lake vs dw.fact_trip", s <= tolerance, s, tolerance, amount_detail
-        ),
+        CheckResult(f"{name}_count[{month}]", table, c <= tolerance, c, tolerance, detail),
+        CheckResult(f"{name}_amount[{month}]", table, s <= tolerance, s, tolerance, amount_detail),
     ]
 
 
@@ -158,6 +156,46 @@ def collect_reconciliation(trino_conn, month: str) -> tuple[int, int, float, flo
     return int(lake_count), int(dw_count), float(lake_sum), float(dw_sum)
 
 
+def check_curated_reconciliation(
+    month: str, curated: tuple[int, float], dw: tuple[int, float], tolerance: float = RECONCILE_TOLERANCE
+) -> list[CheckResult]:
+    """Spark's curated daily_zone_metrics totals (trips, revenue) against dw.fact_trip.
+
+    A month Spark never wrote has no curated rows: pass with a note, so only months Spark wrote are reconciled
+    (the backfill task itself fails when the job fails).
+    """
+    if curated[0] == 0:
+        return [
+            CheckResult(
+                f"reconcile_curated[{month}]",
+                "curated vs dw.fact_trip",
+                True,
+                None,
+                None,
+                "no curated partition",
+            )
+        ]
+    return check_reconciliation(
+        month, curated[0], dw[0], curated[1], dw[1], tolerance, "reconcile_curated", "curated vs dw.fact_trip"
+    )
+
+
+def collect_curated_reconciliation(trino_conn, month: str) -> tuple[tuple[int, float], tuple[int, float]]:
+    """(trips, revenue) in lake.curated.daily_zone_metrics and (trips, total_amount) in dw.fact_trip."""
+    start, end = month_bounds(month)
+    lo, hi = int(start.strftime("%Y%m%d")), int(end.strftime("%Y%m%d"))
+    cur = trino_conn.cursor()
+    cur.execute(
+        "SELECT c.trips, c.revenue, d.trips, d.revenue FROM "
+        "(SELECT coalesce(sum(trips), 0) AS trips, coalesce(sum(revenue), 0) AS revenue "
+        f"FROM lake.curated.daily_zone_metrics WHERE year = {start.year} AND month = {start.month}) c, "
+        "(SELECT count(*) AS trips, coalesce(sum(total_amount), 0) AS revenue FROM dw.dw.fact_trip "
+        f"WHERE source_system = 'tlc' AND pickup_date_key >= {lo} AND pickup_date_key < {hi}) d"
+    )
+    c_trips, c_rev, d_trips, d_rev = cur.fetchone()
+    return (int(c_trips), float(c_rev)), (int(d_trips), float(d_rev))
+
+
 def loaded_months(conn) -> list[str]:
     cur = conn.cursor()
     cur.execute(
@@ -190,6 +228,7 @@ def run_checks(dw_conn, trino_conn, months: list[str] | None = None, freshness_m
         )
         results += evaluate_stats("dw.fact_trip", month, collect_fact_stats(dw_conn, month))
         results += check_reconciliation(month, *collect_reconciliation(trino_conn, month))
+        results += check_curated_reconciliation(month, *collect_curated_reconciliation(trino_conn, month))
     if freshness_minutes is not None:
         results.append(check_freshness("dw.fact_trip", collect_ops_age_minutes(dw_conn), freshness_minutes))
     record_results(dw_conn, results)

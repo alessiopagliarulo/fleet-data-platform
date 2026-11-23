@@ -45,14 +45,29 @@ def test_reconciliation_within_and_outside_tolerance():
     assert not dq.check_reconciliation("m", 0, 5, 0.0, 10.0)[0].passed
 
 
+def test_curated_reconciliation_names_and_tolerance():
+    ok = dq.check_curated_reconciliation("2024-01", (1000, 5e4), (1000, 5.00001e4))
+    assert [r.check_name for r in ok] == [
+        "reconcile_curated_count[2024-01]",
+        "reconcile_curated_amount[2024-01]",
+    ]
+    assert all(r.passed for r in ok)
+    assert not dq.check_curated_reconciliation("2024-01", (990, 5e4), (1000, 5e4))[0].passed
+    (skipped,) = dq.check_curated_reconciliation(
+        "2024-01", (0, 0.0), (1000, 5e4)
+    )  # Spark never wrote the month
+    assert skipped.passed and skipped.details == "no curated partition"
+
+
 def test_run_checks_records_results_then_raises_on_failure(monkeypatch):
     monkeypatch.setattr(dq, "collect_staging_stats", lambda c, f: CLEAN)
     monkeypatch.setattr(dq, "collect_fact_stats", lambda c, m: {**CLEAN, "duplicate_keys": 1})
     monkeypatch.setattr(dq, "collect_reconciliation", lambda t, m: (100, 100, 5.0, 5.0))
+    monkeypatch.setattr(dq, "collect_curated_reconciliation", lambda t, m: ((100, 5.0), (100, 5.0)))
     conn = FakeConn()
     with pytest.raises(dq.DataQualityError, match="duplicate_keys"):
         dq.run_checks(conn, None, ["2024-01"])
-    assert len(conn.statements("INSERT INTO ops.dq_results")) == 16  # every result recorded, pass or fail
+    assert len(conn.statements("INSERT INTO ops.dq_results")) == 18  # every result recorded, pass or fail
     assert conn.commits == 1
 
 
@@ -60,9 +75,10 @@ def test_run_checks_passes_and_adds_freshness(monkeypatch):
     monkeypatch.setattr(dq, "collect_staging_stats", lambda c, f: CLEAN)
     monkeypatch.setattr(dq, "collect_fact_stats", lambda c, m: CLEAN)
     monkeypatch.setattr(dq, "collect_reconciliation", lambda t, m: (100, 100, 5.0, 5.0))
+    monkeypatch.setattr(dq, "collect_curated_reconciliation", lambda t, m: ((100, 5.0), (100, 5.0)))
     monkeypatch.setattr(dq, "collect_ops_age_minutes", lambda c: 1.0)
     results = dq.run_checks(FakeConn(), None, ["2024-01"], freshness_minutes=30)
-    assert len(results) == 2 * 7 + 2 + 1 and all(r.passed for r in results)
+    assert len(results) == 2 * 7 + 2 + 2 + 1 and all(r.passed for r in results)
 
 
 def test_loaded_months_parses_file_names():

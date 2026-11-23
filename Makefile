@@ -1,9 +1,12 @@
-.PHONY: check e2e bench up down docs
+.PHONY: check spark-test e2e bench up down docs
 
 check:  ## lint + unit tests, no Docker
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run pytest -q
+
+spark-test:  ## Scala unit tests in Docker (no JVM or sbt on the host)
+	docker build -f docker/spark/Dockerfile --target test --no-cache-filter test --progress=plain .
 
 up:
 	docker compose up -d --build --wait
@@ -20,6 +23,7 @@ bench:  ## writes results/*.json (stack must be up); pauses the live simulator a
 	uv run python scripts/bench_load.py; s=$$?; \
 	docker compose exec -T airflow-scheduler airflow dags unpause trips_cdc; docker compose start simulator; \
 	[ $$s -eq 0 ]
+	uv run python scripts/bench_spark.py
 	uv run python scripts/dq_report.py
 	uv run python scripts/bench_api.py
 	uv run python scripts/eval_agent.py

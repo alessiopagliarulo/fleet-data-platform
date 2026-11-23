@@ -32,6 +32,27 @@ Common failures:
   month. They are dropped on purpose, and reconciliation applies the same filter.
 - data_quality fails right after the backfill: see data_quality below.
 
+### spark_daily_zone_metrics (a tlc_backfill task)
+
+What it does: submits the Scala job (`spark/`) to the Spark master's REST port and polls until it finishes
+(30 minute limit). The job reads `s3a://lake/raw/yellow/year=YYYY/month=M/`, keeps pickups inside the month (same filter
+as the warehouse load), computes daily per-pickup-zone trips, revenue, miles, revenue per mile, average duration, rolling
+7 row trips and a daily revenue rank, and overwrites only that month's partition of
+`s3a://lake/curated/daily_zone_metrics/`. Rerunning is safe. `sync_lake` then registers the partition in Trino as
+`lake.curated.daily_zone_metrics`. The rolling window starts empty each month (no look-back into the previous one).
+
+Common failures:
+
+- "submit rejected" or connection refused: `spark-master` is down or not healthy. `docker compose up -d spark-master spark-worker`,
+  then clear the task.
+- Ended FAILED or ERROR: open the master UI (http://localhost:8082), click the driver, read its stderr. Usual causes: the
+  raw month is not in the lake (run `extract` first), MinIO keys in `.env` are wrong, or the worker ran out of memory
+  (driver and executor are 512m each; the worker has 1 GB).
+- Stuck in SUBMITTED or RUNNING until the timeout: the worker is not registered (check the master UI) or another job holds
+  its 2 cores. The task kills the driver on timeout; clear it to retry.
+- data_quality `reconcile_curated_*` fails: curated totals differ from `dw.fact_trip`. Rerun this task for the month after
+  `build_fact` has finished.
+
 ## trips_cdc
 
 What it does: every 5 minutes, reads net changes from `fleet_ops.dbo.trips` through SQL Server CDC since the last
@@ -76,7 +97,8 @@ Common failures:
 What it does: for each loaded month, checks row count above zero, null rates of key columns (pickup_at,
 dropoff_at, total_amount, trip_distance_mi under 1%), duplicate keys, negative fare rate under 1%, on both
 `staging.yellow_trips` and `dw.fact_trip`; reconciles lake vs warehouse through Trino (row count and
-`sum(total_amount)` within 0.1%); and, when `freshness_minutes` is set, that the newest `ops` fact row is that
+`sum(total_amount)` within 0.1%), and the Spark curated table (`lake.curated.daily_zone_metrics` trips and revenue) against
+`dw.fact_trip` the same way; and, when `freshness_minutes` is set, that the newest `ops` fact row is that
 fresh. Each result goes to `ops.dq_results`. Any failed check fails the task, with the list in the error text.
 
 Run or rerun: trigger manually with optional conf `{"months": ["2024-01"], "freshness_minutes": 30}`. It runs

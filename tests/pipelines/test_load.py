@@ -107,6 +107,7 @@ def test_trino_statements_are_single_statements_without_comments():
     from fleet.pipelines import tasks
 
     statements = tasks.trino_statements()
-    assert len(statements) == 3
+    assert len(statements) == 6
     assert statements[0].startswith("CREATE SCHEMA") and statements[2].startswith("CALL")
+    assert "lake.curated.daily_zone_metrics" in statements[4] and statements[5].startswith("CALL")
     assert all(";" not in s and "--" not in s for s in statements)
