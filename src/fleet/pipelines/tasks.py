@@ -7,7 +7,7 @@ from contextlib import closing
 
 from fleet.config import REPO_ROOT, get_settings
 from fleet.db import mssql_connect, trino_connect
-from fleet.pipelines import cdc, dims, dq, extract, fact, staging
+from fleet.pipelines import cdc, dims, dq, extract, fact, spark_submit, staging
 from fleet.pipelines.runlog import run_logged
 
 ETL_QUERY_TIMEOUT_S = 1800  # a month's MERGE runs for minutes; the 30 s default is for API reads
@@ -24,6 +24,14 @@ def _ops():
 def extract_month(dag_id: str, run_id: str, month: str) -> str:
     with run_logged(dag_id, f"extract[{month}]", run_id) as stats:
         extract.upload_month(month)
+        stats.rows_written = 1
+    return month
+
+
+def spark_daily_zone_metrics(dag_id: str, run_id: str, month: str) -> str:
+    """Run the Scala job (raw lake -> curated daily zone metrics) on the Spark cluster and wait for it."""
+    with run_logged(dag_id, f"spark_daily_zone_metrics[{month}]", run_id) as stats:
+        spark_submit.submit_and_wait(month)
         stats.rows_written = 1
     return month
 

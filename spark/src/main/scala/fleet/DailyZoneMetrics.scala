@@ -1,0 +1,86 @@
+package fleet
+
+import java.time.LocalDate
+
+import org.apache.spark.sql.expressions.Window
+import org.apache.spark.sql.functions._
+import org.apache.spark.sql.{DataFrame, SaveMode, SparkSession}
+
+/** Daily per-pickup-zone metrics for one TLC month, read from and written to the MinIO lake.
+  * Mirrors dw.vw_daily_zone_metrics (rolling 7 day trips, daily revenue rank).
+  */
+object DailyZoneMetrics {
+
+  /** Same month filter as the warehouse load: pickup inside [month start, next month start). */
+  def inMonth(raw: DataFrame, month: String): DataFrame = {
+    val start = LocalDate.parse(month + "-01")
+    raw.filter(
+      col("tpep_pickup_datetime") >= lit(start.toString).cast("timestamp") &&
+        col("tpep_pickup_datetime") < lit(start.plusMonths(1).toString).cast("timestamp")
+    )
+  }
+
+  /** Raw TLC trips (extra columns allowed) -> one row per pickup date and pickup zone. */
+  def compute(trips: DataFrame): DataFrame = {
+    val daily = trips
+      .withColumn("pickup_date", to_date(col("tpep_pickup_datetime")))
+      .withColumn(
+        "duration_min",
+        when(
+          col("tpep_dropoff_datetime") >= col("tpep_pickup_datetime"),
+          (unix_timestamp(col("tpep_dropoff_datetime")) - unix_timestamp(col("tpep_pickup_datetime"))) / 60.0
+        )
+      )
+      .groupBy("pickup_date", "PULocationID")
+      .agg(
+        count(lit(1)).as("trips"),
+        sum("total_amount").as("revenue"),
+        sum("trip_distance").as("miles"),
+        avg("duration_min").as("avg_duration_min")
+      )
+      .withColumnRenamed("PULocationID", "pu_zone_id")
+    // Rows, not calendar days, exactly like the warehouse view. Within one month: no look-back into the previous one.
+    val rolling = Window.partitionBy("pu_zone_id").orderBy("pickup_date").rowsBetween(-6, 0)
+    val byRevenue = Window.partitionBy("pickup_date").orderBy(col("revenue").desc)
+    daily
+      .withColumn("revenue_per_mile", when(col("miles") =!= 0, col("revenue") / col("miles")))
+      .withColumn("trips_rolling_7d", sum("trips").over(rolling))
+      .withColumn("revenue_rank", rank().over(byRevenue))
+  }
+
+  def main(args: Array[String]): Unit = {
+    require(args.length == 1 && args(0).matches("""\d{4}-\d{2}"""), "usage: DailyZoneMetrics YYYY-MM")
+    val month = args(0)
+    val Array(year, mm) = month.split("-")
+    val bucket = sys.env.getOrElse("LAKE_BUCKET", "lake")
+    val spark = SparkSession
+      .builder()
+      .appName(s"daily_zone_metrics[$month]")
+      .config("spark.hadoop.fs.s3a.endpoint", sys.env.getOrElse("MINIO_ENDPOINT", "http://minio:9000"))
+      .config("spark.hadoop.fs.s3a.access.key", sys.env("MINIO_ACCESS_KEY"))
+      .config("spark.hadoop.fs.s3a.secret.key", sys.env("MINIO_SECRET_KEY"))
+      .config("spark.hadoop.fs.s3a.path.style.access", "true")
+      .config("spark.hadoop.fs.s3a.connection.ssl.enabled", "false")
+      // Overwrite only the year=/month= partition this run writes, so reruns are idempotent.
+      .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
+      .getOrCreate()
+    val t0 = System.nanoTime()
+    val raw = spark.read.parquet(s"s3a://$bucket/raw/yellow/year=$year/month=$mm/")
+    val inScope = inMonth(raw, month)
+    val result = compute(inScope)
+      .withColumn("year", lit(year.toInt))
+      .withColumn("month", lit(mm.toInt))
+      .cache()
+    val rowsWritten = result.count()
+    result
+      .coalesce(1) // a few thousand rows: one file, not one per shuffle partition
+      .write
+      .mode(SaveMode.Overwrite)
+      .partitionBy("year", "month")
+      .parquet(s"s3a://$bucket/curated/daily_zone_metrics/")
+    val rowsRead = raw.count()
+    val seconds = (System.nanoTime() - t0) / 1e9
+    println(f"""{"month": "$month", "rows_read": $rowsRead, "rows_written": $rowsWritten, "seconds": $seconds%.1f}""")
+    spark.stop()
+  }
+}

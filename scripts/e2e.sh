@@ -63,6 +63,15 @@ lake_has_rows() {
   [ "${n:-0}" -gt 0 ]
 }
 
+# The Spark job (a tlc_backfill task) writes the curated table; Trino reads it back.
+curated_has_rows() {
+  local n
+  n=$(dc exec -T trino trino --output-format TSV \
+    --execute "SELECT count(*) FROM lake.curated.daily_zone_metrics WHERE year = 2024 AND month = 1" | tr -d '"')
+  echo "curated daily_zone_metrics rows 2024-01: $n"
+  [ "${n:-0}" -gt 0 ]
+}
+
 db_init_ok() { [ "$(dc ps -a db-init --format '{{.ExitCode}}')" = 0 ]; }
 
 api() { curl -fsS --max-time 60 -H "X-API-Key: ${API_KEY}" "$@"; }
@@ -71,6 +80,7 @@ step "stack up" make up
 step "db-init finished" db_init_ok
 step "tlc_backfill 2024-01" run_dag tlc_backfill '{"months": ["2024-01"]}' 3600
 step "lake readable via Trino" lake_has_rows
+step "Spark curated table has rows" curated_has_rows
 
 # Replace the always-on simulator with a bounded 5 minute run so the change set is known.
 dc stop simulator >/dev/null

@@ -24,6 +24,7 @@ SQL Server has no ARM image).
 - `make check`: lint and unit tests, no Docker
 - `make e2e`: starts the stack, backfills 2024-01, runs the simulator 5 minutes, CDC, data quality,
   the API checks and the Docker tests
+- `make spark-test`: the Scala unit tests, run in Docker (no JVM or sbt on the host)
 - `make bench`: writes the numbers below into `results/` (stack must be up)
 
 ## Measured numbers
