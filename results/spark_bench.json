@@ -1,29 +1,43 @@
 {
-  "generated_at": "2026-11-23T00:18:18+00:00",
-  "git_sha": "dd6e223",
-  "baseline": "same daily zone aggregation as one Trino query over the raw lake",
+  "generated_at": "2026-12-02T18:20:55+00:00",
+  "git_sha": "da239b9",
+  "baseline": "same daily zone aggregation as one Trino query over the raw lake (warm); Spark time is end to end: submit, cluster start, read, aggregate and write curated Parquet",
   "numbers": {
-    "month": "2024-01",
+    "months": [
+      "2024-01",
+      "2024-02",
+      "2024-03",
+      "2024-04",
+      "2024-05",
+      "2024-06",
+      "2024-07",
+      "2024-08",
+      "2024-09",
+      "2024-10",
+      "2024-11",
+      "2024-12"
+    ],
+    "raw_rows_in_partitions": 41169720,
     "spark_job": {
-      "seconds": 15.06,
-      "rows": 6949,
-      "trips": 2964606,
-      "revenue": 79455941.5
+      "seconds": 20.06,
+      "rows": 84926,
+      "trips": 41169300,
+      "revenue": 1145855820.88
     },
     "trino_over_raw_lake": {
-      "seconds": 0.45,
-      "rows": 6949,
-      "trips": 2964606,
-      "revenue": 79455941.5
+      "seconds": 1.45,
+      "rows": 84926,
+      "trips": 41169300,
+      "revenue": 1145855820.88
     },
     "trino_over_warehouse": {
-      "seconds": 2.05,
-      "rows": 6949,
-      "trips": 2964606,
-      "revenue": 79455941.5
+      "seconds": 20.86,
+      "rows": 84926,
+      "trips": 41169300,
+      "revenue": 1145855820.88
     },
     "totals_match_within_tolerance": true,
     "tolerance": 0.001,
-    "speedup_vs_trino_raw_x": 0.03
+    "speedup_vs_trino_raw_x": 0.07
   }
 }
