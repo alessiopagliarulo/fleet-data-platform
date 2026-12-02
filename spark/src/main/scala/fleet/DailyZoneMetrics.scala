@@ -1,6 +1,6 @@
 package fleet
 
-import java.time.LocalDate
+import java.time.{LocalDate, YearMonth}
 
 import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.functions._
@@ -19,6 +19,23 @@ object DailyZoneMetrics {
         col("tpep_pickup_datetime") < lit(start.plusMonths(1).toString).cast("timestamp")
     )
   }
+
+  /** "YYYY-MM" or an inclusive "YYYY-MM:YYYY-MM" range -> the months, in order. */
+  def parseMonths(arg: String): Seq[String] = {
+    val m = """(\d{4}-\d{2})(?::(\d{4}-\d{2}))?""".r
+    arg match {
+      case m(from, to) =>
+        val first = YearMonth.parse(from)
+        val last = YearMonth.parse(Option(to).getOrElse(from))
+        require(!last.isBefore(first), s"range end before start: $arg")
+        Iterator.iterate(first)(_.plusMonths(1)).takeWhile(!_.isAfter(last)).map(_.toString).toSeq
+      case _ => throw new IllegalArgumentException("usage: DailyZoneMetrics YYYY-MM or YYYY-MM:YYYY-MM")
+    }
+  }
+
+  /** Per-month raw files -> the trips that count for each month (own pickup filter per file), then metrics. */
+  def metrics(rawByMonth: Seq[(String, DataFrame)]): DataFrame =
+    compute(rawByMonth.map { case (month, raw) => inMonth(raw, month) }.reduce(_ union _))
 
   /** Raw TLC trips (extra columns allowed) -> one row per pickup date and pickup zone. */
   def compute(trips: DataFrame): DataFrame = {
@@ -39,8 +56,10 @@ object DailyZoneMetrics {
         avg("duration_min").as("avg_duration_min")
       )
       .withColumnRenamed("PULocationID", "pu_zone_id")
+      .withColumn("year", year(col("pickup_date")))
+      .withColumn("month", month(col("pickup_date")))
     // Rows, not calendar days, exactly like the warehouse view. Within one month: no look-back into the previous one.
-    val rolling = Window.partitionBy("pu_zone_id").orderBy("pickup_date").rowsBetween(-6, 0)
+    val rolling = Window.partitionBy("pu_zone_id", "year", "month").orderBy("pickup_date").rowsBetween(-6, 0)
     val byRevenue = Window.partitionBy("pickup_date").orderBy(col("revenue").desc)
     daily
       .withColumn("revenue_per_mile", when(col("miles") =!= 0, col("revenue") / col("miles")))
@@ -49,13 +68,13 @@ object DailyZoneMetrics {
   }
 
   def main(args: Array[String]): Unit = {
-    require(args.length == 1 && args(0).matches("""\d{4}-\d{2}"""), "usage: DailyZoneMetrics YYYY-MM")
-    val month = args(0)
-    val Array(year, mm) = month.split("-")
+    require(args.length == 1, "usage: DailyZoneMetrics YYYY-MM or YYYY-MM:YYYY-MM")
+    val label = args(0)
+    val months = parseMonths(label)
     val bucket = sys.env.getOrElse("LAKE_BUCKET", "lake")
     val spark = SparkSession
       .builder()
-      .appName(s"daily_zone_metrics[$month]")
+      .appName(s"daily_zone_metrics[$label]")
       .config("spark.hadoop.fs.s3a.endpoint", sys.env.getOrElse("MINIO_ENDPOINT", "http://minio:9000"))
       .config("spark.hadoop.fs.s3a.access.key", sys.env("MINIO_ACCESS_KEY"))
       .config("spark.hadoop.fs.s3a.secret.key", sys.env("MINIO_SECRET_KEY"))
@@ -65,12 +84,11 @@ object DailyZoneMetrics {
       .config("spark.sql.sources.partitionOverwriteMode", "dynamic")
       .getOrCreate()
     val t0 = System.nanoTime()
-    val raw = spark.read.parquet(s"s3a://$bucket/raw/yellow/year=$year/month=$mm/")
-    val inScope = inMonth(raw, month)
-    val result = compute(inScope)
-      .withColumn("year", lit(year.toInt))
-      .withColumn("month", lit(mm.toInt))
-      .cache()
+    val rawByMonth = months.map { m =>
+      val Array(year, mm) = m.split("-")
+      m -> spark.read.parquet(s"s3a://$bucket/raw/yellow/year=$year/month=$mm/")
+    }
+    val result = metrics(rawByMonth).cache()
     val rowsWritten = result.count()
     val tripsInMonth = result.agg(sum("trips")).head().getLong(0) // from the cached result: no second read
     result
@@ -80,7 +98,7 @@ object DailyZoneMetrics {
       .partitionBy("year", "month")
       .parquet(s"s3a://$bucket/curated/daily_zone_metrics/")
     val seconds = (System.nanoTime() - t0) / 1e9
-    println(f"""{"month": "$month", "trips_in_month": $tripsInMonth, "rows_written": $rowsWritten, "seconds": $seconds%.1f}""")
+    println(f"""{"months": "$label", "trips_in_month": $tripsInMonth, "rows_written": $rowsWritten, "seconds": $seconds%.1f}""")
     spark.stop()
   }
 }

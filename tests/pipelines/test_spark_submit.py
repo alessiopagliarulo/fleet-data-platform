@@ -31,6 +31,14 @@ def test_polls_until_finished_and_sends_the_month():
     assert [p for m, p in calls if m == "GET"] == ["/v1/submissions/status/driver-1"] * 3
 
 
+def test_range_is_sent_as_one_app():
+    c, calls = client(["FINISHED"])
+    ss.submit_and_wait("2024-01:2024-12", c, sleep=lambda s: None)
+    body = next(b for m, b in calls if m == "BODY")
+    assert body["appArgs"] == ["2024-01:2024-12"]
+    assert body["sparkProperties"]["spark.app.name"] == "daily_zone_metrics[2024-01:2024-12]"
+
+
 @pytest.mark.parametrize("state", ["FAILED", "ERROR", "KILLED"])
 def test_terminal_failure_raises(state):
     c, _ = client(["RUNNING", state])

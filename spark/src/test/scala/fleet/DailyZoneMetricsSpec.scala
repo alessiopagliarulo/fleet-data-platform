@@ -78,4 +78,26 @@ class DailyZoneMetricsSpec extends AnyFunSuite with BeforeAndAfterAll {
     assert(math.abs(got.getDouble(1) - expected.getDouble(1)) < 1e-6)
     assert(out.filter(col("pickup_date") < lit("2024-01-01").cast("date")).count() == 0)
   }
+
+  test("a range equals the union of its months run separately, rolling window and month filter included") {
+    // zone 1 trips every day Jan 29 - Feb 3 (the window must not carry Jan into Feb); the Feb file holds a stray Jan pickup
+    def day(m: Int, d: Int) = (f"2024-$m%02d-$d%02d 10:00:00", f"2024-$m%02d-$d%02d 10:05:00", 1, 1.0, 10.0)
+    val jan = trips((29 to 31).map(day(1, _)) :+ ("2023-12-31 10:00:00", "2023-12-31 10:05:00", 1, 1.0, 10.0): _*)
+    val feb = trips((1 to 3).map(day(2, _)) :+ ("2024-01-30 11:00:00", "2024-01-30 11:05:00", 1, 1.0, 10.0): _*)
+    val range = DailyZoneMetrics.metrics(Seq("2024-01" -> jan, "2024-02" -> feb))
+    val separate = DailyZoneMetrics
+      .metrics(Seq("2024-01" -> jan))
+      .union(DailyZoneMetrics.metrics(Seq("2024-02" -> feb)))
+    assert(range.count() == 6)
+    assert(range.collect().toSet == separate.collect().toSet)
+    val rolling = range.filter(col("month") === 2).orderBy("pickup_date").collect().map(_.getAs[Long]("trips_rolling_7d"))
+    assert(rolling.toSeq == Seq(1L, 2L, 3L))
+  }
+
+  test("parseMonths: one month, a range, and bad input") {
+    assert(DailyZoneMetrics.parseMonths("2024-03") == Seq("2024-03"))
+    assert(DailyZoneMetrics.parseMonths("2023-11:2024-02") == Seq("2023-11", "2023-12", "2024-01", "2024-02"))
+    intercept[IllegalArgumentException](DailyZoneMetrics.parseMonths("2024-03:2024-01"))
+    intercept[IllegalArgumentException](DailyZoneMetrics.parseMonths("2024"))
+  }
 }

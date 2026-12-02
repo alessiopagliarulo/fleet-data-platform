@@ -25,16 +25,16 @@ def rest_url() -> str:
     return os.environ.get("SPARK_REST_URL", "http://localhost:6066")  # compose sets the in-network host
 
 
-def _create_request(month: str) -> dict[str, Any]:
+def _create_request(months: str) -> dict[str, Any]:
     return {
         "action": "CreateSubmissionRequest",
-        "appArgs": [month],
+        "appArgs": [months],
         "appResource": JAR,
         "clientSparkVersion": SPARK_VERSION,
         "environmentVariables": {"SPARK_ENV_LOADED": "1"},
         "mainClass": MAIN_CLASS,
         "sparkProperties": {
-            "spark.app.name": f"daily_zone_metrics[{month}]",
+            "spark.app.name": f"daily_zone_metrics[{months}]",
             "spark.master": os.environ.get("SPARK_MASTER_URL", "spark://spark-master:7077"),
             "spark.submit.deployMode": "cluster",
             "spark.jars": JAR,
@@ -61,18 +61,20 @@ def _poll(client: httpx.Client, sid: str) -> dict[str, Any]:
 
 
 def submit_and_wait(
-    month: str,
+    months: str,
     client: httpx.Client | None = None,
     poll_seconds: float = POLL_SECONDS,
     timeout_seconds: float = TIMEOUT_SECONDS,
     sleep: Callable[[float], None] = time.sleep,
 ) -> str:
-    """Submit the job for one month and poll until it ends. Returns the submission id, raises on failure.
+    """Submit the job for YYYY-MM or a range YYYY-MM:YYYY-MM (one Spark app) and poll until it ends.
+
+    Returns the submission id, raises on failure.
 
     Any non-normal exit after the submit kills the driver, so a retry never runs a duplicate.
     """
     client = client or httpx.Client(base_url=rest_url(), timeout=30)
-    created = client.post("/v1/submissions/create", json=_create_request(month))
+    created = client.post("/v1/submissions/create", json=_create_request(months))
     created.raise_for_status()
     body = created.json()
     sid = body.get("submissionId")
