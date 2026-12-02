@@ -35,7 +35,10 @@ object DailyZoneMetrics {
 
   /** Per-month raw files -> the trips that count for each month (own pickup filter per file), then metrics. */
   def metrics(rawByMonth: Seq[(String, DataFrame)]): DataFrame =
-    compute(rawByMonth.map { case (month, raw) => inMonth(raw, month) }.reduce(_ union _))
+    compute(rawByMonth.map { case (month, raw) => inMonth(raw, month).select(Used.map(col): _*) }.reduce(_ union _))
+
+  // union is positional and TLC schemas drift between years, so keep only the columns compute reads.
+  private val Used = Seq("tpep_pickup_datetime", "tpep_dropoff_datetime", "PULocationID", "total_amount", "trip_distance")
 
   /** Raw TLC trips (extra columns allowed) -> one row per pickup date and pickup zone. */
   def compute(trips: DataFrame): DataFrame = {

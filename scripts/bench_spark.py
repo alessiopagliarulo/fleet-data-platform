@@ -10,6 +10,7 @@ Baseline: same daily zone aggregation as one Trino query over the raw lake.
 """
 
 import argparse
+import re
 import sys
 import time
 from contextlib import closing
@@ -35,6 +36,8 @@ FROM daily
 
 def expand(months: str) -> list[str]:
     """'2024-01' or inclusive '2024-01:2024-12' -> ['2024-01', ...]."""
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])(:\d{4}-(0[1-9]|1[0-2]))?", months):
+        raise ValueError(f"expected YYYY-MM or YYYY-MM:YYYY-MM, got {months!r}")
     first, _, last = months.partition(":")
     y, m = map(int, first.split("-"))
     ly, lm = map(int, (last or first).split("-"))
@@ -120,13 +123,14 @@ def main() -> None:
         raw = timed_query(trino, raw_q)
         if raw["trips"] <= 0:
             sys.exit(f"no raw trips for {arg}: run tlc_backfill first")
+        timed_query(trino, dw_q)  # warm-up too, so neither Trino number is a cold run
         dw = timed_query(trino, dw_q)
         sums = [dq.collect_curated_reconciliation(trino, m)[0] for m in months]
         c_trips, c_rev = sum(t for t, _ in sums), sum(r for _, r in sums)
         cur.execute(f"SELECT count(*) FROM lake.curated.daily_zone_metrics WHERE {parts}")
         curated_rows = cur.fetchone()[0]
         cur.execute(f"SELECT count(*) FROM lake.raw.yellow_trips WHERE {parts}")
-        raw_rows_read = cur.fetchone()[0]
+        raw_rows_in_partitions = cur.fetchone()[0]
 
     spark = {"seconds": round(spark_s, 2), "rows": curated_rows, "trips": c_trips, "revenue": round(c_rev, 2)}
     tol = dq.RECONCILE_TOLERANCE
@@ -137,7 +141,7 @@ def main() -> None:
         sys.exit(f"totals do not match, not writing results: spark={spark} raw={raw} dw={dw}")
     numbers = {
         "months": months,
-        "raw_rows_read": raw_rows_read,
+        "raw_rows_in_partitions": raw_rows_in_partitions,
         "spark_job": spark,
         "trino_over_raw_lake": raw,
         "trino_over_warehouse": dw,
@@ -146,7 +150,10 @@ def main() -> None:
         "speedup_vs_trino_raw_x": round(raw["seconds"] / spark["seconds"], 2) if spark["seconds"] else None,
     }
     path = write_results(
-        "spark_bench", "same daily zone aggregation as one Trino query over the raw lake", numbers
+        "spark_bench",
+        "same daily zone aggregation as one Trino query over the raw lake (warm); "
+        "Spark time is end to end: submit, cluster start, read, aggregate and write curated Parquet",
+        numbers,
     )
     print(f"wrote {path}: spark {spark_s:.1f}s, trino raw {raw['seconds']}s, trino dw {dw['seconds']}s")
     print(f"totals match: {match}")
