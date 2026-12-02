@@ -99,6 +99,8 @@ services:
     ports: ["8080:8080"]
     volumes:
       - ./trino/catalog:/etc/trino/catalog:ro
+      # Heap at 65% of mem_limit (image default 80%) leaves room for off-heap, so a full-year scan is not OOM-killed.
+      - ./trino/etc/jvm.config:/etc/trino/jvm.config:ro
       - ./sql/trino:/sql/trino:ro
     depends_on:
       db-init: {condition: service_completed_successfully}
