@@ -43,5 +43,8 @@ def compile_request(model: SemanticModel, req: MetricRequest) -> tuple[str, dict
     sql += "\nWHERE " + "\n  AND ".join(where)
     if group:
         sql += "\nGROUP BY " + ", ".join(group)
+    if req.order:
+        sql += "\nORDER BY value " + ("DESC" if req.order == "value_desc" else "ASC")
+    elif group:
         sql += "\nORDER BY " + ", ".join(group)
     return sql, params

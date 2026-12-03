@@ -49,3 +49,17 @@ def test_unknown_names_rejected(model):
 def test_docs_list_every_metric(model):
     text = render()
     assert all(f"`{m.name}`" in text for m in model.metrics)
+
+
+def test_order_by_value_gives_top_n(model):
+    req = MetricRequest(
+        metric="completed_trips",
+        start=date(2024, 1, 1),
+        end=date(2024, 1, 31),
+        grain="day",
+        limit=1,
+        order="value_desc",
+    )
+    sql, _ = compile_request(model, req)
+    assert sql.startswith("SELECT TOP (1) ") and sql.rstrip().endswith("ORDER BY value DESC")
+    sqlglot.parse_one(sql.replace("%(", "@").replace(")s", ""), read="tsql")

@@ -18,6 +18,7 @@ class MetricRequest(BaseModel):
     group_by: list[str] = Field(default_factory=list)  # dimension names from metrics.yaml
     filters: dict[str, str | int] = Field(default_factory=dict)  # dimension name -> equals value
     limit: int = Field(default=1000, ge=1, le=10000)
+    order: Literal["value_desc", "value_asc"] | None = None  # sort by the metric value; with limit = top-N
 
 
 class AgentAnswer(BaseModel):

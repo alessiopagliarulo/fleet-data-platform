@@ -56,7 +56,12 @@ METRIC_REQUEST_SCHEMA = {
         "grain": {"type": "string", "enum": ["day", "week", "month"]},
         "group_by": {"type": "array", "items": {"type": "string"}, "description": "dimension names"},
         "filters": {"type": "object", "description": "dimension name -> exact value"},
-        "limit": {"type": "integer"},
+        "limit": {"type": "integer", "description": "max rows; with order, gives the top or bottom N"},
+        "order": {
+            "type": "string",
+            "enum": ["value_desc", "value_asc"],
+            "description": "sort rows by the metric value, e.g. value_desc + limit 5 for the top 5",
+        },
     },
     "required": ["metric", "start", "end"],
 }
