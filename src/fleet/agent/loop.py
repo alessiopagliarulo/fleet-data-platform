@@ -80,7 +80,7 @@ def _run_loop(client, model: str, question: str, mode: str, toolbox: Toolbox, us
 
     def call(tool_choice: dict):
         resp = client.messages.create(
-            model=model, max_tokens=MAX_TOKENS, temperature=0, system=system, tools=tools,
+            model=model, max_tokens=MAX_TOKENS, system=system, tools=tools,
             tool_choice=tool_choice, messages=messages,
         )  # fmt: skip
         usage["in"] += resp.usage.input_tokens

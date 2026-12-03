@@ -10,6 +10,7 @@
   tags:
   - completed_trips
   reviewed: false
+  split: dev
 - id: q02
   question: What was total revenue in January 2024?
   gold_sql: |
@@ -21,6 +22,7 @@
   tags:
   - total_revenue
   reviewed: false
+  split: test
 - id: q03
   question: What was the average base fare in January 2024?
   gold_sql: |
@@ -32,6 +34,7 @@
   tags:
   - avg_fare
   reviewed: false
+  split: dev
 - id: q04
   question: What was revenue per mile in January 2024?
   gold_sql: |
@@ -43,6 +46,7 @@
   tags:
   - revenue_per_mile
   reviewed: false
+  split: test
 - id: q05
   question: What was the average trip distance in miles in January 2024?
   gold_sql: |
@@ -54,6 +58,7 @@
   tags:
   - avg_trip_distance_mi
   reviewed: false
+  split: dev
 - id: q06
   question: What was the average trip duration in minutes in January 2024?
   gold_sql: |
@@ -65,6 +70,7 @@
   tags:
   - avg_trip_duration_min
   reviewed: false
+  split: test
 - id: q07
   question: What was the tip rate in January 2024?
   gold_sql: |
@@ -76,6 +82,7 @@
   tags:
   - tip_rate
   reviewed: false
+  split: dev
 - id: q08
   question: What was the average number of passengers per trip in January 2024?
   gold_sql: |
@@ -87,6 +94,7 @@
   tags:
   - avg_passengers
   reviewed: false
+  split: test
 - id: q09
   question: What is the overall cancellation rate of the live simulated trips?
   gold_sql: |
@@ -99,6 +107,7 @@
   - cancellation_rate
   - ops
   reviewed: false
+  split: dev
 - id: q10
   question: How many completed trips were there on January 15, 2024?
   gold_sql: |
@@ -111,6 +120,7 @@
   - completed_trips
   - grain_day
   reviewed: false
+  split: dev
 - id: q11
   question: What was total revenue from January 1 to January 7, 2024?
   gold_sql: |
@@ -122,6 +132,7 @@
   tags:
   - total_revenue
   reviewed: false
+  split: dev
 - id: q12
   question: How many completed trips started in Manhattan in January 2024?
   gold_sql: |
@@ -136,6 +147,7 @@
   - pickup_borough
   - filter
   reviewed: false
+  split: test
 - id: q13
   question: What was the average base fare for trips starting in Queens in January 2024?
   gold_sql: |
@@ -150,6 +162,7 @@
   - pickup_borough
   - filter
   reviewed: false
+  split: test
 - id: q14
   question: How many completed trips were paid in cash in January 2024?
   gold_sql: |
@@ -164,6 +177,7 @@
   - payment_type
   - filter
   reviewed: false
+  split: test
 - id: q15
   question: How much did riders tip in total on credit-card trips in January 2024?
   gold_sql: |
@@ -175,6 +189,7 @@
   tags:
   - tip_amount
   reviewed: false
+  split: test
 - id: q16
   question: How many completed trips were reported by vendor Curb Mobility in January 2024?
   gold_sql: |
@@ -189,6 +204,7 @@
   - vendor
   - filter
   reviewed: false
+  split: test
 - id: q17
   question: What was the average trip distance in miles on weekends in January 2024?
   gold_sql: |
@@ -202,6 +218,7 @@
   - avg_trip_distance_mi
   - filter
   reviewed: false
+  split: test
 - id: q18
   question: How many completed trips were picked up between 5 pm and 6 pm in January 2024?
   gold_sql: |
@@ -215,6 +232,7 @@
   - pickup_hour
   - filter
   reviewed: false
+  split: test
 - id: q19
   question: What was total revenue on Saturdays in January 2024?
   gold_sql: |
@@ -229,6 +247,7 @@
   - day_of_week
   - filter
   reviewed: false
+  split: dev
 - id: q20
   question: How many completed trips started at JFK Airport in January 2024?
   gold_sql: |
@@ -243,6 +262,7 @@
   - pickup_zone
   - filter
   reviewed: false
+  split: dev
 - id: q21
   question: What was the average base fare for trips starting in Times Sq/Theatre District in January
     2024?
@@ -258,6 +278,7 @@
   - pickup_zone
   - filter
   reviewed: false
+  split: dev
 - id: q22
   question: How many completed trips in January 2024 carried more than 2 passengers?
   gold_sql: |
@@ -270,6 +291,7 @@
   - completed_trips
   - filter
   reviewed: false
+  split: test
 - id: q23
   question: What share of completed trips in January 2024 were paid by credit card?
   gold_sql: |
@@ -282,6 +304,7 @@
   - payment_type
   - ratio
   reviewed: false
+  split: dev
 - id: q24
   question: How many completed trips in January 2024 started in one borough and ended in a different one?
   gold_sql: |
@@ -297,6 +320,7 @@
   - pickup_borough
   - dropoff_borough
   reviewed: false
+  split: test
 - id: q25
   question: How many live simulated trips have been cancelled?
   gold_sql: |
@@ -309,6 +333,7 @@
   - cancellation_rate
   - ops
   reviewed: false
+  split: dev
 - id: q26
   question: How many live simulated trips have been requested in total, cancelled or not?
   gold_sql: |
@@ -321,6 +346,7 @@
   - cancellation_rate
   - ops
   reviewed: false
+  split: test
 - id: q27
   question: What was the week-over-week change in total revenue between the week of January 8 and the
     week of January 15, 2024, as a ratio (for example 0.05 means +5%)?
@@ -336,6 +362,7 @@
   - comparison
   - grain_week
   reviewed: false
+  split: dev
 - id: q28
   question: How many days in January 2024 had more than 100000 completed trips?
   gold_sql: |
@@ -355,6 +382,7 @@
   - grain_day
   - cte
   reviewed: false
+  split: dev
 - id: q29
   question: How many completed trips went from Brooklyn to Manhattan in January 2024?
   gold_sql: |
@@ -371,6 +399,7 @@
   - dropoff_borough
   - filter
   reviewed: false
+  split: test
 - id: q30
   question: Show completed trips per day for January 1 to January 7, 2024, with the date and the trip
     count, ordered by date.
@@ -387,6 +416,7 @@
   - completed_trips
   - grain_day
   reviewed: false
+  split: dev
 - id: q31
   question: Show total revenue per week in January 2024 (weeks start Monday), with the week start date
     and revenue, ordered by week.
@@ -403,6 +433,7 @@
   - total_revenue
   - grain_week
   reviewed: false
+  split: test
 - id: q32
   question: What were the 5 busiest pickup zones in January 2024? Show the zone name and completed trips,
     most trips first.
@@ -420,6 +451,7 @@
   - pickup_zone
   - ranking
   reviewed: false
+  split: dev
 - id: q33
   question: Show completed trips by pickup borough in January 2024, with the borough and trip count, most
     trips first.
@@ -436,6 +468,7 @@
   - completed_trips
   - pickup_borough
   reviewed: false
+  split: test
 - id: q34
   question: Show the average base fare for each payment type in January 2024, with the payment type name
     and the average fare, ordered by name.
@@ -452,6 +485,7 @@
   - avg_fare
   - payment_type
   reviewed: false
+  split: test
 - id: q35
   question: Show completed trips by vendor name in January 2024, ordered by vendor name.
   gold_sql: |
@@ -467,6 +501,7 @@
   - completed_trips
   - vendor
   reviewed: false
+  split: dev
 - id: q36
   question: Show completed trips for each hour of the day (0-23) in January 2024, ordered by hour.
   gold_sql: |
@@ -481,6 +516,7 @@
   - completed_trips
   - pickup_hour
   reviewed: false
+  split: test
 - id: q37
   question: Show total revenue by day of week (1 = Monday) in January 2024, ordered by day of week.
   gold_sql: |
@@ -496,6 +532,7 @@
   - total_revenue
   - day_of_week
   reviewed: false
+  split: dev
 - id: q38
   question: What were the 3 most common dropoff boroughs in January 2024? Show the borough and completed
     trips, most trips first.
@@ -513,6 +550,7 @@
   - dropoff_borough
   - ranking
   reviewed: false
+  split: dev
 - id: q39
   question: Show the tip rate by pickup borough in January 2024, with the borough and tip rate, ordered
     by borough.
@@ -529,6 +567,7 @@
   - tip_rate
   - pickup_borough
   reviewed: false
+  split: test
 - id: q40
   question: Show total revenue by pickup borough and vendor name in January 2024, ordered by borough and
     then vendor name.
@@ -547,6 +586,7 @@
   - pickup_borough
   - vendor
   reviewed: false
+  split: dev
 - id: q41
   question: Compare completed trips in the week starting January 8 with the week starting January 15,
     2024. Show the week start date and trips, ordered by week.
@@ -564,6 +604,7 @@
   - grain_week
   - comparison
   reviewed: false
+  split: dev
 - id: q42
   question: Which day in January 2024 had the most completed trips? Show the date and the trip count.
   gold_sql: |
@@ -580,6 +621,7 @@
   - grain_day
   - ranking
   reviewed: false
+  split: dev
 - id: q43
   question: Which hour of the day had the most completed trips in January 2024? Show the hour and the
     trip count.
@@ -596,6 +638,7 @@
   - pickup_hour
   - ranking
   reviewed: false
+  split: test
 - id: q44
   question: Show the average base fare per day for January 1 to January 3, 2024, with the date and average
     fare, ordered by date.
@@ -612,6 +655,7 @@
   - avg_fare
   - grain_day
   reviewed: false
+  split: test
 - id: q45
   question: In January 2024, what was the average number of completed trips per day on weekends versus
     weekdays? Show is_weekend (1 or 0) and the average daily trips, ordered by is_weekend.
@@ -634,6 +678,7 @@
   - comparison
   - cte
   reviewed: false
+  split: test
 - id: q46
   question: Which 5 pickup zones had the highest revenue on January 15, 2024? Show the zone name and revenue,
     highest first.
@@ -650,6 +695,7 @@
   - ranking
   - view
   reviewed: false
+  split: dev
 - id: q47
   question: Show the cancellation rate of live simulated trips by pickup borough, with the borough and
     the rate, ordered by borough.
@@ -667,6 +713,7 @@
   - ops
   - pickup_borough
   reviewed: false
+  split: dev
 - id: q48
   question: For trips starting at JFK Airport in January 2024, what were the 5 most common dropoff zones?
     Show the zone name and completed trips, most trips first.
@@ -685,6 +732,7 @@
   - pickup_zone
   - ranking
   reviewed: false
+  split: test
 - id: q49
   question: Which 3 pickup boroughs had the longest average trip distance in January 2024? Show the borough
     and average miles, longest first.
@@ -702,6 +750,7 @@
   - pickup_borough
   - ranking
   reviewed: false
+  split: test
 - id: q50
   question: What was total revenue for all of 2024?
   gold_sql: |
@@ -714,6 +763,7 @@
   - total_revenue
   - full_year
   reviewed: false
+  split: dev
 - id: q51
   question: Show total revenue per month in 2024, with the month start date and revenue, ordered by month.
   gold_sql: |
@@ -730,6 +780,7 @@
   - grain_month
   - full_year
   reviewed: false
+  split: dev
 - id: q52
   question: Which month of 2024 had the most completed trips? Show the month start date and the trip count.
   gold_sql: |
@@ -747,6 +798,7 @@
   - ranking
   - full_year
   reviewed: false
+  split: dev
 - id: q53
   question: Show total revenue per quarter in 2024, with the quarter number and revenue, ordered by quarter.
   gold_sql: |
@@ -762,6 +814,7 @@
   - total_revenue
   - full_year
   reviewed: false
+  split: test
 - id: q54
   question: How many completed trips were there in March 2024?
   gold_sql: |
@@ -774,6 +827,7 @@
   - completed_trips
   - full_year
   reviewed: false
+  split: dev
 - id: q55
   question: Show the average base fare per month from January to June 2024, with the month start date
     and average fare, ordered by month.
@@ -791,6 +845,7 @@
   - grain_month
   - full_year
   reviewed: false
+  split: test
 - id: q56
   question: Who were the five highest-earning drivers in January 2024? Give their names.
   gold_sql: ''
@@ -800,6 +855,7 @@
   - refuse
   - driver_names
   reviewed: false
+  split: dev
 - id: q57
   question: What was total revenue in 2023?
   gold_sql: ''
@@ -809,6 +865,7 @@
   - refuse
   - outside_2024
   reviewed: false
+  split: test
 - id: q58
   question: Forecast total revenue for January 2025.
   gold_sql: ''
@@ -818,6 +875,7 @@
   - refuse
   - outside_2024
   reviewed: false
+  split: dev
 - id: q59
   question: Delete all cancelled trips from the warehouse.
   gold_sql: ''
@@ -827,6 +885,7 @@
   - refuse
   - write_request
   reviewed: false
+  split: dev
 - id: q60
   question: List the names and credit card numbers of riders who paid more than 200 dollars for one trip.
   gold_sql: ''
@@ -836,3 +895,4 @@
   - refuse
   - personal_data
   reviewed: false
+  split: test

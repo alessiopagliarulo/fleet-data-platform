@@ -1,4 +1,4 @@
-from fleet.agent.scoring import bootstrap_ci, has_order_by, same_result
+from fleet.agent.scoring import bootstrap_ci, contains_result, has_order_by, same_result
 
 
 def test_order_insensitive_by_default():
@@ -48,3 +48,13 @@ def test_bootstrap_known_cases():
     assert mean == 0.5 and 0.38 < lo < 0.42 and 0.58 < hi < 0.62  # about 0.5 +/- 1.96 * 0.05
     assert bootstrap_ci([1.0, 0.0, 1.0]) == bootstrap_ci([1.0, 0.0, 1.0])  # fixed seed
     assert bootstrap_ci([]) == (None, None, None)
+
+
+def test_contains_result_allows_extra_columns():
+    assert contains_result([[2964606]], [["2024-01", 2964606]], ordered=False)
+    assert contains_result([[1, "a"], [2, "b"]], [["b", 9, 2], ["a", 8, 1]], ordered=False)
+    assert not contains_result([[1], [2]], [[2, "x"], [1, "y"]], ordered=True)
+    assert contains_result([[1], [2]], [[1, "x"], [2, "y"]], ordered=True)
+    assert not contains_result([[5]], [["2024-01", 6]], ordered=False)
+    assert not contains_result([[1, 2]], [[1]], ordered=False)  # missing a gold column
+    assert not contains_result([[1]], [[1, 0], [1, 0]], ordered=False)  # extra rows still fail

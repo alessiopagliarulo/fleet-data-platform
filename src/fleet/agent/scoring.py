@@ -2,6 +2,7 @@
 
 import math
 from decimal import Decimal
+from itertools import permutations
 
 import numpy as np
 import sqlglot
@@ -46,6 +47,25 @@ def same_result(gold: list[list], got: list[list], ordered: bool) -> bool:
         else:
             return False
     return True
+
+
+def contains_result(gold: list[list], got: list[list], ordered: bool) -> bool:
+    """Lenient execution accuracy: every gold column appears in `got` (extra columns allowed).
+
+    Tries each way to pick len(gold columns) columns out of `got` and compares with same_result.
+    """
+    if same_result(gold, got, ordered):
+        return True
+    if not gold or len(gold) != len(got):
+        return False
+    k, n = len(gold[0]), len(got[0])
+    # shortcut: brute force over column picks, fine for the <= 8-column results the agent returns;
+    # past that we fall back to strict, upgrade to per-column value matching if wider results appear.
+    if n <= k or n > 8:
+        return False
+    return any(
+        same_result(gold, [[r[i] for i in pick] for r in got], ordered) for pick in permutations(range(n), k)
+    )
 
 
 def bootstrap_ci(values: list[float], seed: int = SEED, resamples: int = BOOTSTRAP_RESAMPLES):

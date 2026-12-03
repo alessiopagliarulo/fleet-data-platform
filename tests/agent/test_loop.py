@@ -49,7 +49,7 @@ def test_tool_call_then_submit():
     assert (a.input_tokens, a.output_tokens) == (200, 20)
     assert a.latency_ms >= 0 and a.model == "claude-sonnet-5-5"
     first = client.requests[0]
-    assert first["temperature"] == 0 and first["model"] == "claude-sonnet-5-5"
+    assert "temperature" not in first and first["model"] == "claude-sonnet-5-5"
     assert {t["name"] for t in first["tools"]} == {
         "list_metrics",
         "describe_table",
