@@ -4,10 +4,12 @@ import asyncio
 import calendar
 import time
 from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import anyio
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import FileResponse
 
 from fleet.api.auth import require_key
 from fleet.api.cache import cache_key
@@ -56,6 +58,12 @@ async def health(request: Request) -> Health:
         redis=up(redis),
         trino=up(trino),
     )
+
+
+@public.get("/demo", tags=["demo"], response_class=FileResponse)
+async def demo() -> FileResponse:
+    """One-page demo UI for the agent. Loads without a key; the page sends the key on /ask."""
+    return FileResponse(Path(__file__).parent / "static" / "demo.html")
 
 
 @private.get("/metrics", response_model=MetricCatalog, tags=["metrics"])

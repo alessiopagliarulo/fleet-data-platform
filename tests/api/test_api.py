@@ -115,6 +115,13 @@ def test_ask_with_agent(server, pool, trino, monkeypatch):
     assert r.status_code == 200 and r.json()["answer"] == "7.5 usd"
 
 
+def test_demo_page_needs_no_key(client):
+    r = client.get("/demo", headers={"X-API-Key": ""})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert "/ask" in r.text
+
+
 def test_reconciliation(client, trino):
     r = client.get("/reconciliation", params={"month": "2024-02"})
     body = r.json()

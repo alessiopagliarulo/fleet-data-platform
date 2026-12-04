@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet SQL Agent</title>
+<style>
+  :root {
+    --bg: #0e0e13; --panel: #17171f; --border: #2a2a36; --text: #e8e8ef;
+    --muted: #9a9aab; --accent: #8b7cf6; --pink: #f0a6f0; --err: #ff8a8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow-x: hidden;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  .sub { margin: 0 0 20px; color: var(--muted); }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; min-width: 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input, textarea {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; font: inherit;
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  .keyrow { margin-bottom: 14px; }
+  .askrow { display: flex; gap: 10px; align-items: flex-end; }
+  .askrow > div { flex: 1; min-width: 0; }
+  button {
+    font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 16px; cursor: pointer;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #0e0e13; font-weight: 600; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chips button { font-size: 13px; padding: 6px 10px; border-radius: 999px; color: var(--muted); text-align: left; }
+  .chips button:hover { color: var(--text); border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #status { color: var(--muted); min-height: 1.5em; margin: 0 0 12px; }
+  #status.error { color: var(--err); }
+  #status:empty { display: none; }
+  #answer { font-size: 21px; line-height: 1.4; margin: 0; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+  .charttitle { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .tablewrap { max-height: 360px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 7px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details summary { cursor: pointer; color: var(--muted); }
+  pre {
+    margin: 10px 0 0; padding: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    overflow-x: auto; white-space: pre; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--pink);
+  }
+  .meta { font-size: 13px; color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fleet <span>SQL Agent</span></h1>
+  <p class="sub">Ask a question about 2024 NYC taxi trips. The agent writes read-only SQL against a SQL Server warehouse through a semantic layer.</p>
+
+  <form id="form" class="panel">
+    <div class="keyrow">
+      <label for="key">API key</label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="askrow">
+      <div>
+        <label for="q">Question</label>
+        <textarea id="q" rows="2" maxlength="500" placeholder="e.g. What was total revenue in January 2024?"></textarea>
+      </div>
+      <button id="ask" class="primary" type="submit">Ask</button>
+    </div>
+    <div class="hint">Enter to ask, Shift+Enter for a new line.</div>
+    <div class="chips" id="chips" aria-label="Example questions"></div>
+  </form>
+
+  <p id="status" role="status" aria-live="polite"></p>
+
+  <section id="result" hidden>
+    <div class="panel"><p id="answer"></p></div>
+    <div class="panel" id="chartbox" hidden><p class="charttitle" id="charttitle"></p><div id="chart"></div></div>
+    <div class="panel" id="tablebox" hidden><div class="tablewrap"><table id="table"></table></div></div>
+    <div class="panel" id="sqlbox" hidden><details open><summary>SQL</summary><pre id="sql"></pre></details></div>
+    <p class="meta" id="meta"></p>
+  </section>
+</main>
+<script>
+"use strict";
+const EXAMPLES = [
+  "What was total revenue in January 2024?",
+  "What was revenue per mile in January 2024?",
+  "How many completed trips started at JFK Airport in January 2024?",
+  "Which 5 pickup zones had the most completed trips in January 2024?",
+  "What was daily revenue for the first week of January 2024?",
+];
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) < 10 ? 4 : 2 });
+const isNum = (v) => typeof v === "number" ? isFinite(v) : (typeof v === "string" && v.trim() !== "" && isFinite(Number(v)));
+const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v);
+
+// localStorage can throw (private mode, disabled storage); the page must still work.
+try { $("key").value = localStorage.getItem("fleet_api_key") || ""; } catch (e) {}
+$("key").addEventListener("change", () => { try { localStorage.setItem("fleet_api_key", $("key").value); } catch (e) {} });
+
+for (const q of EXAMPLES) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = q;
+  b.addEventListener("click", () => { $("q").value = q; ask(); });
+  $("chips").appendChild(b);
+}
+$("q").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
+});
+$("form").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
+
+let busy = false;
+async function ask() {
+  const question = $("q").value.trim();
+  if (busy || !question) return;
+  try { localStorage.setItem("fleet_api_key", $("key").value); } catch (e) {}
+  busy = true;
+  $("ask").disabled = true;
+  $("result").hidden = true;
+  const status = $("status");
+  status.className = "";
+  const t0 = Date.now();
+  const tick = () => { status.textContent = "Thinking... " + Math.floor((Date.now() - t0) / 1000) + " s"; };
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    const r = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": $("key").value },
+      body: JSON.stringify({ question }),
+    });
+    if (r.status === 401) throw new Error("Wrong API key");
+    const body = await r.json().catch(() => null);
+    if (!r.ok) {
+      const d = body && body.detail;
+      throw new Error(typeof d === "string" ? d : (d ? JSON.stringify(d) : "Request failed (HTTP " + r.status + ")"));
+    }
+    status.textContent = "";
+    render(body);
+  } catch (e) {
+    status.className = "error";
+    status.textContent = e.message || String(e);
+  } finally {
+    clearInterval(timer);
+    busy = false;
+    $("ask").disabled = false;
+  }
+}
+
+function render(a) {
+  const err = a.error;
+  $("answer").textContent = a.answer || (err ? "The agent could not answer." : "");
+  if (err) { $("status").className = "error"; $("status").textContent = err; }
+  const cols = a.columns || [], rows = a.rows || [];
+  $("result").hidden = false; // visible first so the chart can measure its width
+  renderTable(cols, rows);
+  renderChart(cols, rows, a.request && a.request.metric);
+  $("sql").textContent = a.sql || "";
+  $("sqlbox").hidden = !a.sql;
+  const meta = [];
+  if (a.model) meta.push("Model: " + a.model);
+  if (a.latency_ms != null) meta.push((a.latency_ms / 1000).toFixed(1) + " s");
+  if (a.input_tokens != null) meta.push("Tokens in/out: " + fmt(a.input_tokens) + " / " + fmt(a.output_tokens || 0));
+  if (a.request && a.request.metric) meta.push("Semantic layer metric: " + a.request.metric);
+  $("meta").textContent = meta.join("  |  ");
+}
+
+function renderTable(cols, rows) {
+  const t = $("table");
+  t.replaceChildren();
+  $("tablebox").hidden = !cols.length;
+  if (!cols.length) return;
+  const numCol = cols.map((_, i) => rows.length > 0 && rows.every((r) => r[i] == null || isNum(r[i])));
+  const tr = t.createTHead().insertRow();
+  cols.forEach((c, i) => {
+    const th = document.createElement("th");
+    th.textContent = c;
+    if (numCol[i]) th.style.textAlign = "right";
+    tr.appendChild(th);
+  });
+  const tb = t.createTBody();
+  for (const r of rows) {
+    const row = tb.insertRow();
+    r.forEach((v, i) => {
+      const td = row.insertCell();
+      if (v == null) td.textContent = "";
+      else if (numCol[i] && !isDate(v)) { td.textContent = fmt(Number(v)); td.className = "num"; }
+      else td.textContent = String(v);
+    });
+  }
+}
+
+function el(tag, attrs, text) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function renderChart(cols, rows, metric) {
+  const box = $("chart");
+  box.replaceChildren();
+  $("chartbox").hidden = true;
+  if (rows.length < 2 || rows.length > 31 || cols.length < 2) return;
+  const numeric = cols.map((_, i) => rows.every((r) => isNum(r[i]) && !isDate(r[i])));
+  const labelIdx = cols.map((_, i) => i).filter((i) => !numeric[i]);
+  // All-numeric results (e.g. hour, trips): the first column is the label.
+  const li = labelIdx.length === 0 ? 0 : labelIdx.length === 1 ? labelIdx[0] : -1;
+  const vi = numeric.findIndex((n, i) => n && i !== li);
+  if (li < 0 || vi < 0) return;
+  const labels = rows.map((r) => String(r[li]));
+  const vals = rows.map((r) => Number(r[vi]));
+  $("charttitle").textContent = (cols[vi] === "value" && metric ? metric : cols[vi]) + " by " + cols[li];
+  $("chartbox").hidden = false;
+  // shortcut: drawn once at the current width (keeps text at 12 px); not redrawn on resize.
+  const W = Math.max(300, box.clientWidth);
+  const svg = labels.every(isDate) ? lineChart(labels, vals, W) : barChart(labels, vals, W);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", $("charttitle").textContent);
+  box.appendChild(svg);
+}
+
+function niceTicks(lo, hi, n) {
+  const step0 = (hi - lo) / n || 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const out = [];
+  for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.5; v += step) out.push(+v.toPrecision(12));
+  return out;
+}
+
+function lineChart(labels, vals, W) {
+  const H = 240, L = 72, R = 24, T = 12, B = 34;
+  const lo = Math.min(0, ...vals), ticks = niceTicks(lo, Math.max(...vals), 4);
+  const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const x = (i) => L + (i * (W - L - R)) / (labels.length - 1);
+  const y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0 || 1));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}` });
+  for (const t of ticks) {
+    svg.appendChild(el("line", { x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: "#2a2a36" }));
+    svg.appendChild(el("text", { x: L - 8, y: y(t) + 4, "text-anchor": "end" }, fmt(t)));
+  }
+  const every = Math.ceil(labels.length / Math.max(3, Math.floor((W - L) / 60)));
+  labels.forEach((lab, i) => {
+    if (i % every && i !== labels.length - 1) return;
+    svg.appendChild(el("text", { x: x(i), y: H - 12, "text-anchor": "middle" }, lab.slice(5, 10)));
+  });
+  const pts = vals.map((v, i) => x(i) + "," + y(v)).join(" ");
+  svg.appendChild(el("polyline", { points: pts, fill: "none", stroke: "#8b7cf6", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  vals.forEach((v, i) => {
+    const c = el("circle", { cx: x(i), cy: y(v), r: 3.5, fill: "#f0a6f0" });
+    c.appendChild(el("title", {}, labels[i] + ": " + fmt(v)));
+    svg.appendChild(c);
+  });
+  return svg;
+}
+
+function barChart(labels, vals, W) {
+  const L = Math.min(190, Math.round(W * 0.36)), R = 90, rowH = 26, T = 4, maxChars = Math.floor(L / 7.5);
+  const H = T + rowH * labels.length + 4;
+  const max = Math.max(0, ...vals), min = Math.min(0, ...vals), span = max - min || 1;
+  const x = (v) => L + ((v - min) / span) * (W - L - R);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}` });
+  svg.appendChild(el("line", { x1: x(0), x2: x(0), y1: T, y2: H - 4, stroke: "#2a2a36" }));
+  labels.forEach((lab, i) => {
+    const yy = T + i * rowH;
+    const short = lab.length > maxChars ? lab.slice(0, maxChars - 1) + "..." : lab;
+    const t = el("text", { x: L - 8, y: yy + rowH / 2 + 4, "text-anchor": "end" }, short);
+    t.appendChild(el("title", {}, lab));
+    svg.appendChild(t);
+    const a = x(Math.min(0, vals[i])), b = x(Math.max(0, vals[i]));
+    svg.appendChild(el("rect", { x: a, y: yy + 4, width: Math.max(1, b - a), height: rowH - 8, rx: 3, fill: "#8b7cf6" }));
+    svg.appendChild(el("text", { x: b + 6, y: yy + rowH / 2 + 4, style: "fill:#e8e8ef" }, fmt(vals[i])));
+  });
+  return svg;
+}
+</script>
+</body>
+</html>
