@@ -97,7 +97,7 @@
   - scalar
   split: test
 - id: g007
-  question: What was the total amount riders paid in December 2024?
+  question: What was the gross revenue (fare plus tips, tolls and fees) in December 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
     WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\n"
   request:
@@ -176,7 +176,7 @@
   - scalar
   split: test
 - id: g012
-  question: What was the total revenue per mile driven in December 2024?
+  question: What was the total revenue divided by total miles driven in December 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
     \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
     \ > 0\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\n"
@@ -192,7 +192,7 @@
   - scalar
   split: test
 - id: g013
-  question: What was the total amount riders paid in the week of May 27, 2024 to June 2, 2024?
+  question: What was the gross revenue (fare plus tips, tolls and fees) in the week of May 27, 2024 to June 2, 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
     WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240527 AND 20240602\n"
   request:
@@ -207,29 +207,13 @@
   - scalar
   split: test
 - id: g014
-  question: What was the average trip duration in minutes in the week of November 11, 2024 to November 17, 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
-    \  AND f.pickup_date_key BETWEEN 20241111 AND 20241117\n"
-  request:
-    metric: avg_trip_duration_min
-    start: '2024-11-11'
-    end: '2024-11-17'
-  answer_type: scalar
-  ordered: false
-  shape: scalar
-  tags:
-  - avg_trip_duration_min
-  - scalar
-  split: test
-- id: g015
-  question: What was the revenue on September 28, 2024?
+  question: What was the total amount riders paid in Q4 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240928 AND 20240928\n"
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\n"
   request:
     metric: total_revenue
-    start: '2024-09-28'
-    end: '2024-09-28'
+    start: '2024-10-01'
+    end: '2024-12-31'
   answer_type: scalar
   ordered: false
   shape: scalar
@@ -237,15 +221,15 @@
   - total_revenue
   - scalar
   split: test
-- id: g016
-  question: What was the mean fare before tips, tolls and fees on 2024-03-15?
+- id: g015
+  question: What was the mean fare before tips, tolls and fees for the month of August 2024?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240315\
-    \ AND 20240315\n"
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801\
+    \ AND 20240831\n"
   request:
     metric: avg_fare
-    start: '2024-03-15'
-    end: '2024-03-15'
+    start: '2024-08-01'
+    end: '2024-08-31'
   answer_type: scalar
   ordered: false
   shape: scalar
@@ -253,30 +237,29 @@
   - avg_fare
   - scalar
   split: test
-- id: g017
-  question: What was the average trip duration in minutes from August through September 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
-    \  AND f.pickup_date_key BETWEEN 20240801 AND 20240930\n"
+- id: g016
+  question: How many completed trips were there for the month of May 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\n"
   request:
-    metric: avg_trip_duration_min
-    start: '2024-08-01'
-    end: '2024-09-30'
+    metric: completed_trips
+    start: '2024-05-01'
+    end: '2024-05-31'
   answer_type: scalar
   ordered: false
   shape: scalar
   tags:
-  - avg_trip_duration_min
+  - completed_trips
   - scalar
   split: test
-- id: g018
-  question: What was the total revenue on 2024-01-09?
+- id: g017
+  question: What was the total revenue in May 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240109 AND 20240109\n"
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\n"
   request:
     metric: total_revenue
-    start: '2024-01-09'
-    end: '2024-01-09'
+    start: '2024-05-01'
+    end: '2024-05-31'
   answer_type: scalar
   ordered: false
   shape: scalar
@@ -284,15 +267,62 @@
   - total_revenue
   - scalar
   split: test
+- id: g018
+  question: What was the mean ride time in minutes between 2024-06-02 and 2024-06-18 (inclusive)?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
+    \  AND f.pickup_date_key BETWEEN 20240602 AND 20240618\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-06-02'
+    end: '2024-06-18'
+  answer_type: scalar
+  ordered: false
+  shape: scalar
+  tags:
+  - avg_trip_duration_min
+  - scalar
+  split: test
 - id: g019
-  question: What was the ratio of tips to base fare in April 2024?
+  question: What was the revenue per mile in the fourth quarter of 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-10-01'
+    end: '2024-12-31'
+  answer_type: scalar
+  ordered: false
+  shape: scalar
+  tags:
+  - revenue_per_mile
+  - scalar
+  split: test
+- id: g020
+  question: How many completed taxi trips were there from July through September 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240701 AND 20240930\n"
+  request:
+    metric: completed_trips
+    start: '2024-07-01'
+    end: '2024-09-30'
+  answer_type: scalar
+  ordered: false
+  shape: scalar
+  tags:
+  - completed_trips
+  - scalar
+  split: test
+- id: g021
+  question: What was the tip rate in November 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
     \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id\
-    \ = 1\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240430\n"
+    \ = 1\n  AND f.pickup_date_key BETWEEN 20241101 AND 20241130\n"
   request:
     metric: tip_rate
-    start: '2024-04-01'
-    end: '2024-04-30'
+    start: '2024-11-01'
+    end: '2024-11-30'
   answer_type: scalar
   ordered: false
   shape: scalar
@@ -300,23 +330,23 @@
   - tip_rate
   - scalar
   split: test
-- id: g020
-  question: What was the average base fare during September 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240901\
-    \ AND 20240930\n"
+- id: g022
+  question: What was the total revenue divided by total miles driven between 2024-07-30 and 2024-08-16 (inclusive)?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20240730 AND 20240816\n"
   request:
-    metric: avg_fare
-    start: '2024-09-01'
-    end: '2024-09-30'
+    metric: revenue_per_mile
+    start: '2024-07-30'
+    end: '2024-08-16'
   answer_type: scalar
   ordered: false
   shape: scalar
   tags:
-  - avg_fare
+  - revenue_per_mile
   - scalar
   split: test
-- id: g021
+- id: g023
   question: What was the average base fare from June through July 2024?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
     \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240601\
@@ -332,7 +362,7 @@
   - avg_fare
   - scalar
   split: test
-- id: g022
+- id: g024
   question: What was the average miles per trip on 2024-04-05?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
     \ d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN\
@@ -348,7 +378,7 @@
   - avg_trip_distance_mi
   - scalar
   split: test
-- id: g023
+- id: g025
   question: What was the average miles per trip between 2024-09-09 and 2024-09-29 (inclusive)?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
     \ d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN\
@@ -364,286 +394,15 @@
   - avg_trip_distance_mi
   - scalar
   split: test
-- id: g024
-  question: How many finished rides were there in the first quarter of 2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n"
-  request:
-    metric: completed_trips
-    start: '2024-01-01'
-    end: '2024-03-31'
-  answer_type: scalar
-  ordered: false
-  shape: scalar
-  tags:
-  - completed_trips
-  - scalar
-  split: test
-- id: g025
-  question: What was the average trip duration in minutes on 2024-07-08?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
-    \  AND f.pickup_date_key BETWEEN 20240708 AND 20240708\n"
-  request:
-    metric: avg_trip_duration_min
-    start: '2024-07-08'
-    end: '2024-07-08'
-  answer_type: scalar
-  ordered: false
-  shape: scalar
-  tags:
-  - avg_trip_duration_min
-  - scalar
-  split: test
 - id: g026
-  question: What was the average number of passengers per trip for pickups in Staten Island, across all of 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\n  AND pz.borough\
-    \ = N'Staten Island'\n"
-  request:
-    metric: avg_passengers
-    start: '2024-01-01'
-    end: '2024-12-31'
-    filters:
-      pickup_borough: Staten Island
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_passengers
-  - scalar_filter
-  split: test
-- id: g027
-  question: What was the tip rate on Sundays, in Q1 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id\
-    \ = 1\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n  AND d.day_of_week = 7\n"
-  request:
-    metric: tip_rate
-    start: '2024-01-01'
-    end: '2024-03-31'
-    filters:
-      day_of_week: 7
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - tip_rate
-  - scalar_filter
-  split: test
-- id: g028
-  question: What was the mean trip length in miles for rides that began in the Bronx, in December 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\n  AND pz.borough = N'Bronx'\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-12-01'
-    end: '2024-12-31'
-    filters:
-      pickup_borough: Bronx
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_distance_mi
-  - scalar_filter
-  split: test
-- id: g029
-  question: What was the revenue earned per trip mile for pickups in the Midtown Center zone, on 2024-10-11?
-  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
-    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20241011 AND 20241011\n\
-    \  AND pz.zone_name = N'Midtown Center'\n"
-  request:
-    metric: revenue_per_mile
-    start: '2024-10-11'
-    end: '2024-10-11'
-    filters:
-      pickup_zone: Midtown Center
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - revenue_per_mile
-  - scalar_filter
-  split: test
-- id: g030
-  question: What was the average trip distance in miles for trips picked up at Upper East Side South, from January through
-    March 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n  AND pz.zone_name = N'Upper East Side South'\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-01-01'
-    end: '2024-03-31'
-    filters:
-      pickup_zone: Upper East Side South
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_distance_mi
-  - scalar_filter
-  split: test
-- id: g031
-  question: How many finished rides were there for pickups in the Upper East Side South zone, across all of 2024?
+  question: How many finished rides were there for pickups from 12:00 pm to 12:59 pm, in the first quarter of 2024?
   gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240101 AND 20241231\n  AND pz.zone_name = N'Upper East Side South'\n"
-  request:
-    metric: completed_trips
-    start: '2024-01-01'
-    end: '2024-12-31'
-    filters:
-      pickup_zone: Upper East Side South
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - completed_trips
-  - scalar_filter
-  split: test
-- id: g032
-  question: What was the ratio of tips to base fare for trips picked up at Midtown Center, on September 2, 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240902 AND 20240902\n  AND\
-    \ pz.zone_name = N'Midtown Center'\n"
-  request:
-    metric: tip_rate
-    start: '2024-09-02'
-    end: '2024-09-02'
-    filters:
-      pickup_zone: Midtown Center
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - tip_rate
-  - scalar_filter
-  split: test
-- id: g033
-  question: What was the mean ride time in minutes for trips starting in Brooklyn, from July 8, 2024 through July 14, 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
-    \ 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240708 AND 20240714\n  AND pz.borough\
-    \ = N'Brooklyn'\n"
-  request:
-    metric: avg_trip_duration_min
-    start: '2024-07-08'
-    end: '2024-07-14'
-    filters:
-      pickup_borough: Brooklyn
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_duration_min
-  - scalar_filter
-  split: test
-- id: g034
-  question: What was the average base fare where the rider paid in cash, between 2024-05-05 and 2024-05-17 (inclusive)?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n \
-    \ AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240505 AND 20240517\n  AND p.payment_name = N'Cash'\n"
-  request:
-    metric: avg_fare
-    start: '2024-05-05'
-    end: '2024-05-17'
-    filters:
-      payment_type: Cash
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_fare
-  - scalar_filter
-  split: test
-- id: g035
-  question: How many finished rides were there for trips paid by credit card, on November 20, 2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.pickup_date_key BETWEEN 20241120 AND 20241120\n  AND p.payment_name = N'Credit card'\n"
-  request:
-    metric: completed_trips
-    start: '2024-11-20'
-    end: '2024-11-20'
-    filters:
-      payment_type: Credit card
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - completed_trips
-  - scalar_filter
-  split: test
-- id: g036
-  question: What was the mean trip length in miles for trips picked up at JFK Airport, from May through July 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240731\n  AND pz.zone_name = N'JFK Airport'\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-05-01'
-    end: '2024-07-31'
-    filters:
-      pickup_zone: JFK Airport
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_distance_mi
-  - scalar_filter
-  split: test
-- id: g037
-  question: What was the average base fare for trips picked up at JFK Airport, between 2024-01-16 and 2024-01-30 (inclusive)?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
-    \ 'completed'\n  AND f.pickup_date_key BETWEEN 20240116 AND 20240130\n  AND pz.zone_name = N'JFK Airport'\n"
-  request:
-    metric: avg_fare
-    start: '2024-01-16'
-    end: '2024-01-30'
-    filters:
-      pickup_zone: JFK Airport
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_fare
-  - scalar_filter
-  split: test
-- id: g038
-  question: What was the mean fare before tips, tolls and fees for pickups in the East Village zone, from September through
-    December 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
-    \ 'completed'\n  AND f.pickup_date_key BETWEEN 20240901 AND 20241231\n  AND pz.zone_name = N'East Village'\n"
-  request:
-    metric: avg_fare
-    start: '2024-09-01'
-    end: '2024-12-31'
-    filters:
-      pickup_zone: East Village
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_fare
-  - scalar_filter
-  split: test
-- id: g039
-  question: How many completed taxi trips were there for pickups between 12 pm and 1 pm, in August 2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801 AND 20240831\n  AND\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n  AND\
     \ DATEPART(hour, f.pickup_at) = 12\n"
   request:
     metric: completed_trips
-    start: '2024-08-01'
-    end: '2024-08-31'
+    start: '2024-01-01'
+    end: '2024-03-31'
     filters:
       pickup_hour: 12
   answer_type: scalar
@@ -653,168 +412,37 @@
   - completed_trips
   - scalar_filter
   split: test
-- id: g040
-  question: What was the average trip duration in minutes for trips paid in cash, on July 7, 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n \
-    \ AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240707 AND\
-    \ 20240707\n  AND p.payment_name = N'Cash'\n"
-  request:
-    metric: avg_trip_duration_min
-    start: '2024-07-07'
-    end: '2024-07-07'
-    filters:
-      payment_type: Cash
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_duration_min
-  - scalar_filter
-  split: test
-- id: g041
-  question: What was the average miles per trip for drop-offs in the Bronx, for the month of May 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\n  AND dz.borough = N'Bronx'\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-05-01'
-    end: '2024-05-31'
-    filters:
-      dropoff_borough: Bronx
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_distance_mi
-  - scalar_filter
-  split: test
-- id: g042
-  question: What was the average miles per trip where the rider paid in cash, from January through April 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+- id: g027
+  question: What was the average riders per trip where the rider paid in cash, from June through September 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
     \ d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240430\n  AND p.payment_name\
-    \ = N'Cash'\n"
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240601\
+    \ AND 20240930\n  AND p.payment_name = N'Cash'\n"
   request:
-    metric: avg_trip_distance_mi
-    start: '2024-01-01'
-    end: '2024-04-30'
-    filters:
-      payment_type: Cash
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - avg_trip_distance_mi
-  - scalar_filter
-  split: test
-- id: g043
-  question: What was the gross revenue (fare plus tips, tolls and fees) where the rider paid in cash, between 2024-10-11 and
-    2024-10-31 (inclusive)?
-  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.pickup_date_key BETWEEN 20241011 AND 20241031\n  AND p.payment_name = N'Cash'\n"
-  request:
-    metric: total_revenue
-    start: '2024-10-11'
-    end: '2024-10-31'
-    filters:
-      payment_type: Cash
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - total_revenue
-  - scalar_filter
-  split: test
-- id: g044
-  question: What was the tip rate for pickups between 7 am and 8 am, across all of 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id\
-    \ = 1\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\n  AND DATEPART(hour, f.pickup_at) = 7\n"
-  request:
-    metric: tip_rate
-    start: '2024-01-01'
-    end: '2024-12-31'
-    filters:
-      pickup_hour: 7
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - tip_rate
-  - scalar_filter
-  split: test
-- id: g045
-  question: What was the tips as a fraction of the base fare for Creative Mobile Technologies trips, in the week of March
-    18, 2024 to March 24, 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240318 AND 20240324\n  AND\
-    \ v.vendor_name = N'Creative Mobile Technologies'\n"
-  request:
-    metric: tip_rate
-    start: '2024-03-18'
-    end: '2024-03-24'
-    filters:
-      vendor: Creative Mobile Technologies
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - tip_rate
-  - scalar_filter
-  split: test
-- id: g046
-  question: How many completed taxi trips were there for pickups in the Upper East Side South zone, for the month of September
-    2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240901 AND 20240930\n  AND pz.zone_name = N'Upper East Side South'\n"
-  request:
-    metric: completed_trips
-    start: '2024-09-01'
+    metric: avg_passengers
+    start: '2024-06-01'
     end: '2024-09-30'
     filters:
-      pickup_zone: Upper East Side South
+      payment_type: Cash
   answer_type: scalar
   ordered: false
   shape: scalar_filter
   tags:
-  - completed_trips
+  - avg_passengers
   - scalar_filter
   split: test
-- id: g047
-  question: How many finished rides were there for trips reported by vendor Creative Mobile Technologies, in the fourth quarter
-    of 2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20241001 AND 20241231\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
-  request:
-    metric: completed_trips
-    start: '2024-10-01'
-    end: '2024-12-31'
-    filters:
-      vendor: Creative Mobile Technologies
-  answer_type: scalar
-  ordered: false
-  shape: scalar_filter
-  tags:
-  - completed_trips
-  - scalar_filter
-  split: test
-- id: g048
-  question: What was the average fare amount for rides that began in Brooklyn, between 2024-05-24 and 2024-06-12 (inclusive)?
+- id: g028
+  question: What was the average fare amount for trips reported by vendor Creative Mobile Technologies, from January 8, 2024
+    through January 14, 2024?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
-    \ 'completed'\n  AND f.pickup_date_key BETWEEN 20240524 AND 20240612\n  AND pz.borough = N'Brooklyn'\n"
+    \ = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240108 AND 20240114\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
   request:
     metric: avg_fare
-    start: '2024-05-24'
-    end: '2024-06-12'
+    start: '2024-01-08'
+    end: '2024-01-14'
     filters:
-      pickup_borough: Brooklyn
+      vendor: Creative Mobile Technologies
   answer_type: scalar
   ordered: false
   shape: scalar_filter
@@ -822,17 +450,54 @@
   - avg_fare
   - scalar_filter
   split: test
-- id: g049
-  question: What was the average minutes per trip on Fridays, in 2024?
+- id: g029
+  question: How many completed trips were there for rides that began in Manhattan, in the third quarter of 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20240701 AND 20240930\n  AND pz.borough = N'Manhattan'\n"
+  request:
+    metric: completed_trips
+    start: '2024-07-01'
+    end: '2024-09-30'
+    filters:
+      pickup_borough: Manhattan
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - completed_trips
+  - scalar_filter
+  split: test
+- id: g030
+  question: How many completed trips were there where the rider paid in cash, between 2024-11-11 and 2024-11-23 (inclusive)?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.pickup_date_key BETWEEN 20241111 AND 20241123\n  AND p.payment_name = N'Cash'\n"
+  request:
+    metric: completed_trips
+    start: '2024-11-11'
+    end: '2024-11-23'
+    filters:
+      payment_type: Cash
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - completed_trips
+  - scalar_filter
+  split: test
+- id: g031
+  question: What was the mean ride time in minutes for trips ending in Queens, on 2024-10-15?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
-    \  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\n  AND d.day_of_week = 5\n"
+    \ = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241015 AND 20241015\n  AND dz.borough\
+    \ = N'Queens'\n"
   request:
     metric: avg_trip_duration_min
-    start: '2024-01-01'
-    end: '2024-12-31'
+    start: '2024-10-15'
+    end: '2024-10-15'
     filters:
-      day_of_week: 5
+      dropoff_borough: Queens
   answer_type: scalar
   ordered: false
   shape: scalar_filter
@@ -840,16 +505,16 @@
   - avg_trip_duration_min
   - scalar_filter
   split: test
-- id: g050
-  question: What was the average minutes per trip for Curb Mobility trips, from June through July 2024?
+- id: g032
+  question: What was the mean ride time in minutes for Curb Mobility trips, in September 2024?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
     \ = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240601 AND 20240731\n  AND\
+    \ = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240901 AND 20240930\n  AND\
     \ v.vendor_name = N'Curb Mobility'\n"
   request:
     metric: avg_trip_duration_min
-    start: '2024-06-01'
-    end: '2024-07-31'
+    start: '2024-09-01'
+    end: '2024-09-30'
     filters:
       vendor: Curb Mobility
   answer_type: scalar
@@ -859,19 +524,356 @@
   - avg_trip_duration_min
   - scalar_filter
   split: test
-- id: g051
-  question: How many completed trips were there where the rider paid by credit card, for trips starting in Brooklyn, on 2024-05-05?
+- id: g033
+  question: What was the mean trip length in miles for drop-offs in Queens, from July through September 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240701 AND 20240930\n  AND dz.borough = N'Queens'\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-07-01'
+    end: '2024-09-30'
+    filters:
+      dropoff_borough: Queens
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_trip_distance_mi
+  - scalar_filter
+  split: test
+- id: g034
+  question: What was the mean fare before tips, tolls and fees for Curb Mobility trips, during June 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240601 AND 20240630\n  AND v.vendor_name = N'Curb Mobility'\n"
+  request:
+    metric: avg_fare
+    start: '2024-06-01'
+    end: '2024-06-30'
+    filters:
+      vendor: Curb Mobility
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_fare
+  - scalar_filter
+  split: test
+- id: g035
+  question: What was the tip rate for trips ending in Manhattan, in Q2 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
+    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240630\n  AND\
+    \ dz.borough = N'Manhattan'\n"
+  request:
+    metric: tip_rate
+    start: '2024-04-01'
+    end: '2024-06-30'
+    filters:
+      dropoff_borough: Manhattan
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - tip_rate
+  - scalar_filter
+  split: test
+- id: g036
+  question: What was the total revenue divided by total miles driven for trips picked up on a Saturday, from January through
+    March 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n  AND d.day_of_week = 6\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-01-01'
+    end: '2024-03-31'
+    filters:
+      day_of_week: 6
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - revenue_per_mile
+  - scalar_filter
+  split: test
+- id: g037
+  question: What was the revenue per mile where the rider paid in cash, in the third quarter of 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN\
+    \ 20240701 AND 20240930\n  AND p.payment_name = N'Cash'\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-07-01'
+    end: '2024-09-30'
+    filters:
+      payment_type: Cash
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - revenue_per_mile
+  - scalar_filter
+  split: test
+- id: g038
+  question: What was the total tips divided by total base fare for trips picked up at Times Sq/Theatre District, in March
+    2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
+    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240301 AND 20240331\n  AND\
+    \ pz.zone_name = N'Times Sq/Theatre District'\n"
+  request:
+    metric: tip_rate
+    start: '2024-03-01'
+    end: '2024-03-31'
+    filters:
+      pickup_zone: Times Sq/Theatre District
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - tip_rate
+  - scalar_filter
+  split: test
+- id: g039
+  question: What was the mean ride time in minutes for pickups from 10:00 pm to 10:59 pm, between 2024-04-04 and 2024-04-22
+    (inclusive)?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
+    \  AND f.pickup_date_key BETWEEN 20240404 AND 20240422\n  AND DATEPART(hour, f.pickup_at) = 22\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-04-04'
+    end: '2024-04-22'
+    filters:
+      pickup_hour: 22
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_trip_duration_min
+  - scalar_filter
+  split: test
+- id: g040
+  question: What was the total tips divided by total base fare for pickups in Staten Island, from June through September 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
+    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240601 AND 20240930\n  AND\
+    \ pz.borough = N'Staten Island'\n"
+  request:
+    metric: tip_rate
+    start: '2024-06-01'
+    end: '2024-09-30'
+    filters:
+      pickup_borough: Staten Island
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - tip_rate
+  - scalar_filter
+  split: test
+- id: g041
+  question: What was the gross revenue (fare plus tips, tolls and fees) for trips picked up at LaGuardia Airport, on October
+    26, 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20241026 AND 20241026\n  AND pz.zone_name = N'LaGuardia Airport'\n"
+  request:
+    metric: total_revenue
+    start: '2024-10-26'
+    end: '2024-10-26'
+    filters:
+      pickup_zone: LaGuardia Airport
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - total_revenue
+  - scalar_filter
+  split: test
+- id: g042
+  question: What was the mean ride time in minutes for pickups in the East Village zone, in Q4 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\n  AND pz.zone_name\
+    \ = N'East Village'\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-10-01'
+    end: '2024-12-31'
+    filters:
+      pickup_zone: East Village
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_trip_duration_min
+  - scalar_filter
+  split: test
+- id: g043
+  question: What was the gross revenue (fare plus tips, tolls and fees) for pickups in the East Village zone, in the fourth
+    quarter of 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20241001 AND 20241231\n  AND pz.zone_name = N'East Village'\n"
+  request:
+    metric: total_revenue
+    start: '2024-10-01'
+    end: '2024-12-31'
+    filters:
+      pickup_zone: East Village
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - total_revenue
+  - scalar_filter
+  split: test
+- id: g044
+  question: How many completed taxi trips were there for pickups from 8:00 am to 8:59 am, from August through September 2024?
   gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240505 AND 20240505\n  AND\
-    \ p.payment_name = N'Credit card'\n  AND pz.borough = N'Brooklyn'\n"
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801 AND 20240930\n  AND\
+    \ DATEPART(hour, f.pickup_at) = 8\n"
   request:
     metric: completed_trips
-    start: '2024-05-05'
-    end: '2024-05-05'
+    start: '2024-08-01'
+    end: '2024-09-30'
     filters:
-      payment_type: Credit card
-      pickup_borough: Brooklyn
+      pickup_hour: 8
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - completed_trips
+  - scalar_filter
+  split: test
+- id: g045
+  question: What was the average minutes per trip for trips picked up at Times Sq/Theatre District, from February 12, 2024
+    through February 18, 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240212 AND 20240218\n  AND pz.zone_name\
+    \ = N'Times Sq/Theatre District'\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-02-12'
+    end: '2024-02-18'
+    filters:
+      pickup_zone: Times Sq/Theatre District
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_trip_duration_min
+  - scalar_filter
+  split: test
+- id: g046
+  question: How many completed taxi trips were there in the 10 pm pickup hour, in 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\n  AND\
+    \ DATEPART(hour, f.pickup_at) = 22\n"
+  request:
+    metric: completed_trips
+    start: '2024-01-01'
+    end: '2024-12-31'
+    filters:
+      pickup_hour: 22
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - completed_trips
+  - scalar_filter
+  split: test
+- id: g047
+  question: What was the average base fare for Creative Mobile Technologies trips, for the month of December 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
+  request:
+    metric: avg_fare
+    start: '2024-12-01'
+    end: '2024-12-31'
+    filters:
+      vendor: Creative Mobile Technologies
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_fare
+  - scalar_filter
+  split: test
+- id: g048
+  question: What was the total amount riders paid for pickups in the JFK Airport zone, from August through November 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20240801 AND 20241130\n  AND pz.zone_name = N'JFK Airport'\n"
+  request:
+    metric: total_revenue
+    start: '2024-08-01'
+    end: '2024-11-30'
+    filters:
+      pickup_zone: JFK Airport
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - total_revenue
+  - scalar_filter
+  split: test
+- id: g049
+  question: What was the gross revenue (fare plus tips, tolls and fees) for trips ending in Brooklyn, in the week of November
+    11, 2024 to November 17, 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20241111 AND 20241117\n  AND dz.borough = N'Brooklyn'\n"
+  request:
+    metric: total_revenue
+    start: '2024-11-11'
+    end: '2024-11-17'
+    filters:
+      dropoff_borough: Brooklyn
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - total_revenue
+  - scalar_filter
+  split: test
+- id: g050
+  question: What was the average miles per trip in the 6 pm pickup hour, during November 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+    \ d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN\
+    \ 20241101 AND 20241130\n  AND DATEPART(hour, f.pickup_at) = 18\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-11-01'
+    end: '2024-11-30'
+    filters:
+      pickup_hour: 18
+  answer_type: scalar
+  ordered: false
+  shape: scalar_filter
+  tags:
+  - avg_trip_distance_mi
+  - scalar_filter
+  split: test
+- id: g051
+  question: How many finished rides were there for trips picked up on a Friday, for Creative Mobile Technologies trips, between
+    2024-06-13 and 2024-06-30 (inclusive)?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20240613 AND 20240630\n  AND d.day_of_week = 5\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
+  request:
+    metric: completed_trips
+    start: '2024-06-13'
+    end: '2024-06-30'
+    filters:
+      day_of_week: 5
+      vendor: Creative Mobile Technologies
   answer_type: scalar
   ordered: false
   shape: scalar_2filters
@@ -880,41 +882,19 @@
   - scalar_2filters
   split: test
 - id: g052
-  question: What was the mean trip length in miles for trips ending in Queens, for trips paid by credit card, in December
-    2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nJOIN dw.dim_payment_type p ON p.payment_type_id\
-    \ = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201\
-    \ AND 20241231\n  AND dz.borough = N'Queens'\n  AND p.payment_name = N'Credit card'\n"
+  question: What was the average trip duration in minutes for trips ending in the Bronx, for trips reported by vendor Creative
+    Mobile Technologies, during December 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key\
+    \ BETWEEN 20241201 AND 20241231\n  AND dz.borough = N'Bronx'\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
   request:
-    metric: avg_trip_distance_mi
+    metric: avg_trip_duration_min
     start: '2024-12-01'
     end: '2024-12-31'
     filters:
-      dropoff_borough: Queens
-      payment_type: Credit card
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - avg_trip_distance_mi
-  - scalar_2filters
-  split: test
-- id: g053
-  question: What was the average trip duration in minutes for drop-offs in Brooklyn, for trips paid by credit card, during
-    August 2024?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nJOIN dw.dim_payment_type p ON p.payment_type_id\
-    \ = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n\
-    \  AND f.pickup_date_key BETWEEN 20240801 AND 20240831\n  AND dz.borough = N'Brooklyn'\n  AND p.payment_name = N'Credit\
-    \ card'\n"
-  request:
-    metric: avg_trip_duration_min
-    start: '2024-08-01'
-    end: '2024-08-31'
-    filters:
-      dropoff_borough: Brooklyn
-      payment_type: Credit card
+      dropoff_borough: Bronx
+      vendor: Creative Mobile Technologies
   answer_type: scalar
   ordered: false
   shape: scalar_2filters
@@ -922,62 +902,20 @@
   - avg_trip_duration_min
   - scalar_2filters
   split: test
-- id: g054
-  question: What was the ratio of tips to base fare for pickups between 10 pm and 11 pm, for drop-offs in the Bronx, between
-    2024-05-31 and 2024-06-09 (inclusive)?
-  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240531 AND 20240609\n  AND\
-    \ DATEPART(hour, f.pickup_at) = 22\n  AND dz.borough = N'Bronx'\n"
-  request:
-    metric: tip_rate
-    start: '2024-05-31'
-    end: '2024-06-09'
-    filters:
-      pickup_hour: 22
-      dropoff_borough: Bronx
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - tip_rate
-  - scalar_2filters
-  split: test
-- id: g055
-  question: What was the average number of passengers per trip on Mondays, for trips starting in Staten Island, between 2024-08-17
-    and 2024-09-02 (inclusive)?
-  gold_sql: "SELECT TOP (1000) AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240817 AND 20240902\n  AND d.day_of_week\
-    \ = 1\n  AND pz.borough = N'Staten Island'\n"
-  request:
-    metric: avg_passengers
-    start: '2024-08-17'
-    end: '2024-09-02'
-    filters:
-      day_of_week: 1
-      pickup_borough: Staten Island
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - avg_passengers
-  - scalar_2filters
-  split: test
-- id: g056
-  question: What was the total revenue per mile driven for rides that began in Queens, where the rider paid by credit card,
-    from September through October 2024?
+- id: g053
+  question: What was the revenue per mile for rides that began in the Bronx, where the rider paid by credit card, from March
+    through May 2024?
   gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
     \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nJOIN dw.dim_payment_type\
     \ p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
-    \ > 0\n  AND f.pickup_date_key BETWEEN 20240901 AND 20241031\n  AND pz.borough = N'Queens'\n  AND p.payment_name = N'Credit\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20240301 AND 20240531\n  AND pz.borough = N'Bronx'\n  AND p.payment_name = N'Credit\
     \ card'\n"
   request:
     metric: revenue_per_mile
-    start: '2024-09-01'
-    end: '2024-10-31'
+    start: '2024-03-01'
+    end: '2024-05-31'
     filters:
-      pickup_borough: Queens
+      pickup_borough: Bronx
       payment_type: Credit card
   answer_type: scalar
   ordered: false
@@ -986,80 +924,18 @@
   - revenue_per_mile
   - scalar_2filters
   split: test
-- id: g057
-  question: What was the total amount riders paid on Sundays, in the 12:00 pickup hour, in August 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801 AND 20240831\n  AND\
-    \ d.day_of_week = 7\n  AND DATEPART(hour, f.pickup_at) = 12\n"
-  request:
-    metric: total_revenue
-    start: '2024-08-01'
-    end: '2024-08-31'
-    filters:
-      day_of_week: 7
-      pickup_hour: 12
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - total_revenue
-  - scalar_2filters
-  split: test
-- id: g058
-  question: What was the revenue earned per trip mile on Wednesdays, for drop-offs in Brooklyn, in the fourth quarter of 2024?
-  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
-    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\n\
-    \  AND d.day_of_week = 3\n  AND dz.borough = N'Brooklyn'\n"
-  request:
-    metric: revenue_per_mile
-    start: '2024-10-01'
-    end: '2024-12-31'
-    filters:
-      day_of_week: 3
-      dropoff_borough: Brooklyn
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - revenue_per_mile
-  - scalar_2filters
-  split: test
-- id: g059
-  question: How many completed trips were there for Creative Mobile Technologies trips, where the rider paid by credit card,
-    in the week of May 13, 2024 to May 19, 2024?
-  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
-    JOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240513 AND 20240519\n  AND\
-    \ v.vendor_name = N'Creative Mobile Technologies'\n  AND p.payment_name = N'Credit card'\n"
-  request:
-    metric: completed_trips
-    start: '2024-05-13'
-    end: '2024-05-19'
-    filters:
-      vendor: Creative Mobile Technologies
-      payment_type: Credit card
-  answer_type: scalar
-  ordered: false
-  shape: scalar_2filters
-  tags:
-  - completed_trips
-  - scalar_2filters
-  split: test
-- id: g060
-  question: What was the average fare amount for trips paid in cash, on Saturdays, in the week of November 4, 2024 to November
-    10, 2024?
+- id: g054
+  question: What was the average base fare on Saturdays, in the 12 pm pickup hour, for the month of November 2024?
   gold_sql: "SELECT TOP (1000) AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n \
-    \ AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241104 AND 20241110\n  AND p.payment_name = N'Cash'\n\
-    \  AND d.day_of_week = 6\n"
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241101\
+    \ AND 20241130\n  AND d.day_of_week = 6\n  AND DATEPART(hour, f.pickup_at) = 12\n"
   request:
     metric: avg_fare
-    start: '2024-11-04'
-    end: '2024-11-10'
+    start: '2024-11-01'
+    end: '2024-11-30'
     filters:
-      payment_type: Cash
       day_of_week: 6
+      pickup_hour: 12
   answer_type: scalar
   ordered: false
   shape: scalar_2filters
@@ -1067,93 +943,220 @@
   - avg_fare
   - scalar_2filters
   split: test
-- id: g061
-  question: Break down gross revenue (fare plus tips, tolls and fees) during January 2024 for each borough where trips started.
-  gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240131\nGROUP BY pz.borough\nORDER BY pz.borough\n"
+- id: g055
+  question: How many finished rides were there for trips picked up on a Monday, where the rider paid by credit card, from
+    March 18, 2024 through March 24, 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.pickup_date_key BETWEEN 20240318 AND 20240324\n  AND d.day_of_week = 1\n  AND p.payment_name = N'Credit card'\n"
   request:
-    metric: total_revenue
-    start: '2024-01-01'
-    end: '2024-01-31'
-    group_by:
-    - pickup_borough
-  answer_type: table
+    metric: completed_trips
+    start: '2024-03-18'
+    end: '2024-03-24'
+    filters:
+      day_of_week: 1
+      payment_type: Credit card
+  answer_type: scalar
   ordered: false
-  shape: group
+  shape: scalar_2filters
   tags:
-  - total_revenue
-  - group
+  - completed_trips
+  - scalar_2filters
   split: test
-- id: g062
-  question: How many finished rides were there for each hour of the day (0-23) of pickup across all of 2024?
-  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240101 AND 20241231\nGROUP BY DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
+- id: g056
+  question: How many completed trips were there for trips reported by vendor Curb Mobility, for pickups from 6:00 pm to 6:59
+    pm, in Q1 2024?
+  gold_sql: "SELECT TOP (1000) COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\n\
+    JOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20240101 AND 20240331\n  AND v.vendor_name = N'Curb Mobility'\n  AND DATEPART(hour, f.pickup_at) = 18\n"
   request:
     metric: completed_trips
     start: '2024-01-01'
+    end: '2024-03-31'
+    filters:
+      vendor: Curb Mobility
+      pickup_hour: 18
+  answer_type: scalar
+  ordered: false
+  shape: scalar_2filters
+  tags:
+  - completed_trips
+  - scalar_2filters
+  split: test
+- id: g057
+  question: What was the total tips divided by total base fare for pickups in the Bronx, for trips reported by vendor Creative
+    Mobile Technologies, between 2024-07-09 and 2024-07-29 (inclusive)?
+  gold_sql: "SELECT TOP (1000) SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
+    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nJOIN dw.dim_vendor v ON v.vendor_id\
+    \ = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key\
+    \ BETWEEN 20240709 AND 20240729\n  AND pz.borough = N'Bronx'\n  AND v.vendor_name = N'Creative Mobile Technologies'\n"
+  request:
+    metric: tip_rate
+    start: '2024-07-09'
+    end: '2024-07-29'
+    filters:
+      pickup_borough: Bronx
+      vendor: Creative Mobile Technologies
+  answer_type: scalar
+  ordered: false
+  shape: scalar_2filters
+  tags:
+  - tip_rate
+  - scalar_2filters
+  split: test
+- id: g058
+  question: What was the average trip distance in miles in the 6 pm pickup hour, for rides that began in the Bronx, for the
+    month of December 2024?
+  gold_sql: "SELECT TOP (1000) AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\n  AND DATEPART(hour, f.pickup_at) = 18\n  AND\
+    \ pz.borough = N'Bronx'\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-12-01'
     end: '2024-12-31'
+    filters:
+      pickup_hour: 18
+      pickup_borough: Bronx
+  answer_type: scalar
+  ordered: false
+  shape: scalar_2filters
+  tags:
+  - avg_trip_distance_mi
+  - scalar_2filters
+  split: test
+- id: g059
+  question: What was the revenue per mile for Creative Mobile Technologies trips, for pickups in Queens, for the month of
+    October 2024?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nJOIN dw.dim_zone\
+    \ pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241031\n  AND v.vendor_name = N'Creative Mobile Technologies'\n\
+    \  AND pz.borough = N'Queens'\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-10-01'
+    end: '2024-10-31'
+    filters:
+      vendor: Creative Mobile Technologies
+      pickup_borough: Queens
+  answer_type: scalar
+  ordered: false
+  shape: scalar_2filters
+  tags:
+  - revenue_per_mile
+  - scalar_2filters
+  split: test
+- id: g060
+  question: What was the total revenue divided by total miles driven in the 5 pm pickup hour, for trips starting in Queens,
+    between 2024-02-06 and 2024-02-24 (inclusive)?
+  gold_sql: "SELECT TOP (1000) SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20240206 AND 20240224\n\
+    \  AND DATEPART(hour, f.pickup_at) = 17\n  AND pz.borough = N'Queens'\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-02-06'
+    end: '2024-02-24'
+    filters:
+      pickup_hour: 17
+      pickup_borough: Queens
+  answer_type: scalar
+  ordered: false
+  shape: scalar_2filters
+  tags:
+  - revenue_per_mile
+  - scalar_2filters
+  split: test
+- id: g061
+  question: Break down total tips divided by total base fare in Q1 2024 by vendor name.
+  gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\n\
+    GROUP BY v.vendor_name\nORDER BY v.vendor_name\n"
+  request:
+    metric: tip_rate
+    start: '2024-01-01'
+    end: '2024-03-31'
     group_by:
-    - pickup_hour
+    - vendor
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - completed_trips
+  - tip_rate
+  - group
+  split: test
+- id: g062
+  question: What was the revenue per mile for each payment type name in the week of November 4, 2024 to November 10, 2024?
+  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS\
+    \ value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id\
+    \ = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND\
+    \ f.pickup_date_key BETWEEN 20241104 AND 20241110\nGROUP BY p.payment_name\nORDER BY p.payment_name\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-11-04'
+    end: '2024-11-10'
+    group_by:
+    - payment_type
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - revenue_per_mile
   - group
   split: test
 - id: g063
-  question: Break down average riders per trip on 2024-06-13 for each pickup zone.
-  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240613\
-    \ AND 20240613\nGROUP BY pz.zone_name\nORDER BY pz.zone_name\n"
+  question: Show average miles per trip by vendor name for the month of February 2024, with the vendor name and the value.
+  gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240201 AND 20240229\nGROUP BY v.vendor_name\n\
+    ORDER BY v.vendor_name\n"
   request:
-    metric: avg_passengers
-    start: '2024-06-13'
-    end: '2024-06-13'
+    metric: avg_trip_distance_mi
+    start: '2024-02-01'
+    end: '2024-02-29'
     group_by:
-    - pickup_zone
+    - vendor
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - avg_passengers
+  - avg_trip_distance_mi
   - group
   split: test
 - id: g064
-  question: Show average minutes per trip by pickup zone between 2024-02-24 and 2024-03-10 (inclusive), with the zone name
-    and the value.
-  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240224\
-    \ AND 20240310\nGROUP BY pz.zone_name\nORDER BY pz.zone_name\n"
+  question: What was the total tips divided by total base fare for each pickup zone between 2024-08-01 and 2024-08-21 (inclusive)?
+  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM\
+    \ dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
+    \ 20240801 AND 20240821\nGROUP BY pz.zone_name\nORDER BY pz.zone_name\n"
   request:
-    metric: avg_trip_duration_min
-    start: '2024-02-24'
-    end: '2024-03-10'
+    metric: tip_rate
+    start: '2024-08-01'
+    end: '2024-08-21'
     group_by:
     - pickup_zone
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - avg_trip_duration_min
+  - tip_rate
   - group
   split: test
 - id: g065
-  question: Show revenue for each payment type name during March 2024, with the payment type name and the value.
-  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240301 AND 20240331\nGROUP BY p.payment_name\n\
-    ORDER BY p.payment_name\n"
+  question: Break down gross revenue (fare plus tips, tolls and fees) between 2024-06-12 and 2024-06-26 (inclusive) for each
+    pickup zone.
+  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
+    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240612 AND 20240626\nGROUP BY pz.zone_name\nORDER BY\
+    \ pz.zone_name\n"
   request:
     metric: total_revenue
-    start: '2024-03-01'
-    end: '2024-03-31'
+    start: '2024-06-12'
+    end: '2024-06-26'
     group_by:
-    - payment_type
+    - pickup_zone
   answer_type: table
   ordered: false
   shape: group
@@ -1162,17 +1165,38 @@
   - group
   split: test
 - id: g066
-  question: Break down tips as a fraction of the base fare on 2024-04-16 by pickup hour of the day (0-23).
-  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
-    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240416 AND 20240416\nGROUP\
-    \ BY DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
+  question: Break down average riders per trip for the month of March 2024 by pickup borough. Treat EWR, N/A and Unknown as
+    boroughs too.
+  gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240301\
+    \ AND 20240331\nGROUP BY pz.borough\nORDER BY pz.borough\n"
+  request:
+    metric: avg_passengers
+    start: '2024-03-01'
+    end: '2024-03-31'
+    group_by:
+    - pickup_borough
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - avg_passengers
+  - group
+  split: test
+- id: g067
+  question: Break down total tips divided by total base fare in the week of December 23, 2024 to December 29, 2024 for each
+    borough where trips ended. Treat EWR, N/A and Unknown as boroughs too.
+  gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
+    \ 20241223 AND 20241229\nGROUP BY dz.borough\nORDER BY dz.borough\n"
   request:
     metric: tip_rate
-    start: '2024-04-16'
-    end: '2024-04-16'
+    start: '2024-12-23'
+    end: '2024-12-29'
     group_by:
-    - pickup_hour
+    - dropoff_borough
   answer_type: table
   ordered: false
   shape: group
@@ -1180,16 +1204,94 @@
   - tip_rate
   - group
   split: test
-- id: g067
-  question: Show revenue earned per trip mile by vendor name from April through June 2024, with the vendor name and the value.
+- id: g068
+  question: Show total tips divided by total base fare for each pickup zone in the week of November 4, 2024 to November 10,
+    2024, with the zone name and the value.
+  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM\
+    \ dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
+    \ 20241104 AND 20241110\nGROUP BY pz.zone_name\nORDER BY pz.zone_name\n"
+  request:
+    metric: tip_rate
+    start: '2024-11-04'
+    end: '2024-11-10'
+    group_by:
+    - pickup_zone
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - tip_rate
+  - group
+  split: test
+- id: g069
+  question: What was the average trip distance in miles by pickup zone in March 2024?
+  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240301 AND 20240331\nGROUP BY pz.zone_name\n\
+    ORDER BY pz.zone_name\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-03-01'
+    end: '2024-03-31'
+    group_by:
+    - pickup_zone
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - avg_trip_distance_mi
+  - group
+  split: test
+- id: g070
+  question: Show average number of passengers per trip by payment type from July through October 2024, with the payment type
+    name and the value.
+  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key\
+    \ BETWEEN 20240701 AND 20241031\nGROUP BY p.payment_name\nORDER BY p.payment_name\n"
+  request:
+    metric: avg_passengers
+    start: '2024-07-01'
+    end: '2024-10-31'
+    group_by:
+    - payment_type
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - avg_passengers
+  - group
+  split: test
+- id: g071
+  question: Break down mean trip length in miles in 2024 by payment type.
+  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP\
+    \ BY p.payment_name\nORDER BY p.payment_name\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-01-01'
+    end: '2024-12-31'
+    group_by:
+    - payment_type
+  answer_type: table
+  ordered: false
+  shape: group
+  tags:
+  - avg_trip_distance_mi
+  - group
+  split: test
+- id: g072
+  question: Break down revenue per mile from January through April 2024 for each vendor.
   gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\n\
     WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN\
-    \ 20240401 AND 20240630\nGROUP BY v.vendor_name\nORDER BY v.vendor_name\n"
+    \ 20240101 AND 20240430\nGROUP BY v.vendor_name\nORDER BY v.vendor_name\n"
   request:
     metric: revenue_per_mile
-    start: '2024-04-01'
-    end: '2024-06-30'
+    start: '2024-01-01'
+    end: '2024-04-30'
     group_by:
     - vendor
   answer_type: table
@@ -1199,101 +1301,65 @@
   - revenue_per_mile
   - group
   split: test
-- id: g068
-  question: What was the average base fare by vendor name from April 1, 2024 through April 7, 2024?
-  gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
-    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240407\nGROUP BY v.vendor_name\n\
-    ORDER BY v.vendor_name\n"
+- id: g073
+  question: What was the total tips divided by total base fare for each borough where trips started for the month of October
+    2024? Treat EWR, N/A and Unknown as boroughs too.
+  gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
+    \ 20241001 AND 20241031\nGROUP BY pz.borough\nORDER BY pz.borough\n"
   request:
-    metric: avg_fare
-    start: '2024-04-01'
-    end: '2024-04-07'
-    group_by:
-    - vendor
-  answer_type: table
-  ordered: false
-  shape: group
-  tags:
-  - avg_fare
-  - group
-  split: test
-- id: g069
-  question: Break down completed taxi trips from July through October 2024 for each hour of the day (0-23) of pickup.
-  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240701 AND 20241031\nGROUP BY DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
-  request:
-    metric: completed_trips
-    start: '2024-07-01'
+    metric: tip_rate
+    start: '2024-10-01'
     end: '2024-10-31'
-    group_by:
-    - pickup_hour
-  answer_type: table
-  ordered: false
-  shape: group
-  tags:
-  - completed_trips
-  - group
-  split: test
-- id: g070
-  question: Break down completed taxi trips in the second quarter of 2024 for each borough where trips started.
-  gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
-    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240630\nGROUP BY pz.borough\nORDER BY pz.borough\n"
-  request:
-    metric: completed_trips
-    start: '2024-04-01'
-    end: '2024-06-30'
     group_by:
     - pickup_borough
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - completed_trips
+  - tip_rate
   - group
   split: test
-- id: g071
-  question: Show revenue for each pickup zone for the month of January 2024, with the zone name and the value.
-  gold_sql: "SELECT TOP (1000) pz.zone_name AS pickup_zone, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240131\nGROUP BY pz.zone_name\nORDER BY\
-    \ pz.zone_name\n"
+- id: g074
+  question: What was the average miles per trip for each day of the week (as a number, 1 = Monday) in Q1 2024?
+  gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\nGROUP BY d.day_of_week\nORDER BY d.day_of_week\n"
   request:
-    metric: total_revenue
+    metric: avg_trip_distance_mi
     start: '2024-01-01'
-    end: '2024-01-31'
+    end: '2024-03-31'
     group_by:
-    - pickup_zone
+    - day_of_week
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - total_revenue
+  - avg_trip_distance_mi
   - group
   split: test
-- id: g072
-  question: Show mean ride time in minutes for each borough where trips ended for the month of October 2024, with the borough
-    and the value.
-  gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241001\
-    \ AND 20241031\nGROUP BY dz.borough\nORDER BY dz.borough\n"
+- id: g075
+  question: Show average number of passengers per trip for each day of the week (as a number, 1 = Monday) for the month of
+    October 2024, with the day number and the value.
+  gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241031\nGROUP BY d.day_of_week\n\
+    ORDER BY d.day_of_week\n"
   request:
-    metric: avg_trip_duration_min
+    metric: avg_passengers
     start: '2024-10-01'
     end: '2024-10-31'
     group_by:
-    - dropoff_borough
+    - day_of_week
   answer_type: table
   ordered: false
   shape: group
   tags:
-  - avg_trip_duration_min
+  - avg_passengers
   - group
   split: test
-- id: g073
+- id: g076
   question: Break down total revenue between 2024-11-04 and 2024-11-17 (inclusive) for each day of the week (as a number,
     1 = Monday).
   gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
@@ -1312,18 +1378,18 @@
   - total_revenue
   - group
   split: test
-- id: g074
-  question: What was the revenue earned per trip mile for each borough where trips started in Q2 2024?
-  gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
-    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN\
-    \ 20240401 AND 20240630\nGROUP BY pz.borough\nORDER BY pz.borough\n"
+- id: g077
+  question: What was the revenue per mile for each hour of the day (0-23) of pickup in October 2024?
+  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi),\
+    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241031\nGROUP\
+    \ BY DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
   request:
     metric: revenue_per_mile
-    start: '2024-04-01'
-    end: '2024-06-30'
+    start: '2024-10-01'
+    end: '2024-10-31'
     group_by:
-    - pickup_borough
+    - pickup_hour
   answer_type: table
   ordered: false
   shape: group
@@ -1331,7 +1397,7 @@
   - revenue_per_mile
   - group
   split: test
-- id: g075
+- id: g078
   question: What was the revenue per mile by day of week (1 = Monday) in January 2024?
   gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
@@ -1350,7 +1416,7 @@
   - revenue_per_mile
   - group
   split: test
-- id: g076
+- id: g079
   question: Break down average minutes per trip on 2024-01-09 by payment type.
   gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
@@ -1369,7 +1435,7 @@
   - avg_trip_duration_min
   - group
   split: test
-- id: g077
+- id: g080
   question: How many completed trips were there for each payment type name between 2024-05-14 and 2024-06-02 (inclusive)?
   gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d\
     \ ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted\
@@ -1388,7 +1454,7 @@
   - completed_trips
   - group
   split: test
-- id: g078
+- id: g081
   question: Show tip rate for each vendor from August through September 2024, with the vendor name and the value.
   gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted\
@@ -1407,7 +1473,7 @@
   - tip_rate
   - group
   split: test
-- id: g079
+- id: g082
   question: Break down average number of passengers per trip for the month of September 2024 by pickup hour of the day (0-23).
   gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
@@ -1426,8 +1492,8 @@
   - avg_passengers
   - group
   split: test
-- id: g080
-  question: Break down tip rate on 2024-05-11 for each borough where trips ended.
+- id: g083
+  question: Break down tip rate on 2024-05-11 for each borough where trips ended. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\n\
     WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
@@ -1445,7 +1511,7 @@
   - tip_rate
   - group
   split: test
-- id: g081
+- id: g084
   question: What was the average number of passengers per trip by pickup hour of the day (0-23) in the week of August 19,
     2024 to August 25, 2024?
   gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
@@ -1465,7 +1531,7 @@
   - avg_passengers
   - group
   split: test
-- id: g082
+- id: g085
   question: How many completed trips were there for each day of the week (as a number, 1 = Monday) from August through October
     2024?
   gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
@@ -1484,82 +1550,22 @@
   - completed_trips
   - group
   split: test
-- id: g083
-  question: Show average riders per trip for each hour of the day (0-23) of pickup in the first quarter of 2024, with the
-    hour and the value.
-  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
-    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\nGROUP BY\
-    \ DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
-  request:
-    metric: avg_passengers
-    start: '2024-01-01'
-    end: '2024-03-31'
-    group_by:
-    - pickup_hour
-  answer_type: table
-  ordered: false
-  shape: group
-  tags:
-  - avg_passengers
-  - group
-  split: test
-- id: g084
-  question: Show tip rate for each hour of the day (0-23) of pickup for the month of November 2024, with the hour and the
-    value.
-  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
-    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20241101 AND 20241130\nGROUP\
-    \ BY DATEPART(hour, f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
-  request:
-    metric: tip_rate
-    start: '2024-11-01'
-    end: '2024-11-30'
-    group_by:
-    - pickup_hour
-  answer_type: table
-  ordered: false
-  shape: group
-  tags:
-  - tip_rate
-  - group
-  split: test
-- id: g085
-  question: Show total revenue per mile driven for each borough where trips ended between 2024-09-21 and 2024-10-11 (inclusive),
-    with the borough and the value.
-  gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS\
-    \ value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk\
-    \ = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key\
-    \ BETWEEN 20240921 AND 20241011\nGROUP BY dz.borough\nORDER BY dz.borough\n"
-  request:
-    metric: revenue_per_mile
-    start: '2024-09-21'
-    end: '2024-10-11'
-    group_by:
-    - dropoff_borough
-  answer_type: table
-  ordered: false
-  shape: group
-  tags:
-  - revenue_per_mile
-  - group
-  split: test
 - id: g086
-  question: What was the average number of passengers per trip by dropoff borough for trips picked up at LaGuardia Airport
-    in May 2024?
-  gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nJOIN dw.dim_zone\
-    \ pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count\
-    \ IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\n  AND pz.zone_name = N'LaGuardia Airport'\nGROUP\
-    \ BY dz.borough\nORDER BY dz.borough\n"
+  question: Show average riders per trip for each hour of the day (0-23) of pickup where the rider paid by credit card from
+    January 8, 2024 through January 14, 2024, with the hour and the value.
+  gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id\
+    \ = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n\
+    \  AND f.pickup_date_key BETWEEN 20240108 AND 20240114\n  AND p.payment_name = N'Credit card'\nGROUP BY DATEPART(hour,\
+    \ f.pickup_at)\nORDER BY DATEPART(hour, f.pickup_at)\n"
   request:
     metric: avg_passengers
-    start: '2024-05-01'
-    end: '2024-05-31'
+    start: '2024-01-08'
+    end: '2024-01-14'
     group_by:
-    - dropoff_borough
+    - pickup_hour
     filters:
-      pickup_zone: LaGuardia Airport
+      payment_type: Credit card
   answer_type: table
   ordered: false
   shape: group_filter
@@ -1568,8 +1574,53 @@
   - group_filter
   split: test
 - id: g087
+  question: What was the revenue per mile for each payment type name for trips picked up at LaGuardia Airport for the month
+    of May 2024?
+  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS\
+    \ value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id\
+    \ = f.payment_type_id\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\n  AND pz.zone_name\
+    \ = N'LaGuardia Airport'\nGROUP BY p.payment_name\nORDER BY p.payment_name\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-05-01'
+    end: '2024-05-31'
+    group_by:
+    - payment_type
+    filters:
+      pickup_zone: LaGuardia Airport
+  answer_type: table
+  ordered: false
+  shape: group_filter
+  tags:
+  - revenue_per_mile
+  - group_filter
+  split: test
+- id: g088
+  question: Break down completed trips for pickups in the Midtown Center zone on March 11, 2024 by dropoff borough. Treat
+    EWR, N/A and Unknown as boroughs too.
+  gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nJOIN dw.dim_zone pz ON pz.zone_sk\
+    \ = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240311\
+    \ AND 20240311\n  AND pz.zone_name = N'Midtown Center'\nGROUP BY dz.borough\nORDER BY dz.borough\n"
+  request:
+    metric: completed_trips
+    start: '2024-03-11'
+    end: '2024-03-11'
+    group_by:
+    - dropoff_borough
+    filters:
+      pickup_zone: Midtown Center
+  answer_type: table
+  ordered: false
+  shape: group_filter
+  tags:
+  - completed_trips
+  - group_filter
+  split: test
+- id: g089
   question: Show revenue per mile for each borough where trips ended for Curb Mobility trips from June 10, 2024 through June
-    16, 2024, with the borough and the value.
+    16, 2024, with the borough and the value. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS\
     \ value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk\
     \ = f.do_zone_sk\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
@@ -1590,9 +1641,9 @@
   - revenue_per_mile
   - group_filter
   split: test
-- id: g088
+- id: g090
   question: Break down mean fare before tips, tolls and fees for trips paid in cash in the week of June 3, 2024 to June 9,
-    2024 per pickup borough.
+    2024 per pickup borough. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nJOIN dw.dim_payment_type\
     \ p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
@@ -1612,8 +1663,8 @@
   - avg_fare
   - group_filter
   split: test
-- id: g089
-  question: Show average miles per trip for each payment type name in the 7:00 pickup hour on August 16, 2024, with the payment
+- id: g091
+  question: Show average miles per trip for each payment type name in the 7 am pickup hour on August 16, 2024, with the payment
     type name and the value.
   gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
@@ -1634,7 +1685,7 @@
   - avg_trip_distance_mi
   - group_filter
   split: test
-- id: g090
+- id: g092
   question: Break down average minutes per trip for trips paid in cash in the first quarter of 2024 by vendor name.
   gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
     JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nJOIN dw.dim_payment_type\
@@ -1656,7 +1707,7 @@
   - avg_trip_duration_min
   - group_filter
   split: test
-- id: g091
+- id: g093
   question: What was the average trip duration in minutes for each day of the week (as a number, 1 = Monday) for trips ending
     in Queens from February through March 2024?
   gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
@@ -1678,21 +1729,22 @@
   - avg_trip_duration_min
   - group_filter
   split: test
-- id: g092
-  question: What was the revenue earned per trip mile for each vendor for trips paid by credit card during June 2024?
+- id: g094
+  question: What was the total revenue divided by total miles driven for each vendor for trips ending in Queens in the third
+    quarter of 2024?
   gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\n\
-    JOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20240601 AND 20240630\n  AND p.payment_name = N'Credit\
-    \ card'\nGROUP BY v.vendor_name\nORDER BY v.vendor_name\n"
+    JOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi\
+    \ > 0\n  AND f.pickup_date_key BETWEEN 20240701 AND 20240930\n  AND dz.borough = N'Queens'\nGROUP BY v.vendor_name\nORDER\
+    \ BY v.vendor_name\n"
   request:
     metric: revenue_per_mile
-    start: '2024-06-01'
-    end: '2024-06-30'
+    start: '2024-07-01'
+    end: '2024-09-30'
     group_by:
     - vendor
     filters:
-      payment_type: Credit card
+      dropoff_borough: Queens
   answer_type: table
   ordered: false
   shape: group_filter
@@ -1700,9 +1752,9 @@
   - revenue_per_mile
   - group_filter
   split: test
-- id: g093
-  question: Show total revenue per mile driven for each day of the week (as a number, 1 = Monday) where the rider paid in
-    cash for the month of November 2024, with the day number and the value.
+- id: g095
+  question: Show total revenue divided by total miles driven for each day of the week (as a number, 1 = Monday) where the
+    rider paid in cash for the month of November 2024, with the day number and the value.
   gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id\
     \ = f.payment_type_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND\
@@ -1722,7 +1774,7 @@
   - revenue_per_mile
   - group_filter
   split: test
-- id: g094
+- id: g096
   question: How many completed trips were there for each payment type name for pickups in the Bronx on 2024-01-18?
   gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d\
     \ ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nJOIN dw.dim_zone\
@@ -1743,9 +1795,9 @@
   - completed_trips
   - group_filter
   split: test
-- id: g095
+- id: g097
   question: Show finished rides per pickup borough for trips reported by vendor Creative Mobile Technologies for the month
-    of August 2024, with the borough and the value.
+    of August 2024, with the borough and the value. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (1000) pz.borough AS pickup_borough, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
     \ d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nJOIN dw.dim_vendor v ON v.vendor_id\
     \ = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801 AND\
@@ -1765,7 +1817,7 @@
   - completed_trips
   - group_filter
   split: test
-- id: g096
+- id: g098
   question: Break down average riders per trip where the rider paid in cash during August 2024 for each hour of the day (0-23)
     of pickup.
   gold_sql: "SELECT TOP (1000) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
@@ -1788,7 +1840,7 @@
   - avg_passengers
   - group_filter
   split: test
-- id: g097
+- id: g099
   question: Show mean trip length in miles for each vendor where the rider paid in cash in November 2024, with the vendor
     name and the value.
   gold_sql: "SELECT TOP (1000) v.vendor_name AS vendor, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
@@ -1810,31 +1862,9 @@
   - avg_trip_distance_mi
   - group_filter
   split: test
-- id: g098
-  question: Show average base fare for each day of the week (as a number, 1 = Monday) for trips paid in cash on 2024-02-19,
-    with the day number and the value.
-  gold_sql: "SELECT TOP (1000) d.day_of_week AS day_of_week, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240219 AND 20240219\n  AND\
-    \ p.payment_name = N'Cash'\nGROUP BY d.day_of_week\nORDER BY d.day_of_week\n"
-  request:
-    metric: avg_fare
-    start: '2024-02-19'
-    end: '2024-02-19'
-    group_by:
-    - day_of_week
-    filters:
-      payment_type: Cash
-  answer_type: table
-  ordered: false
-  shape: group_filter
-  tags:
-  - avg_fare
-  - group_filter
-  split: test
-- id: g099
+- id: g100
   question: Show tip rate by dropoff borough for trips picked up at LaGuardia Airport between 2024-10-22 and 2024-11-09 (inclusive),
-    with the borough and the value.
+    with the borough and the value. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (1000) dz.borough AS dropoff_borough, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\n\
     JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id\
@@ -1855,83 +1885,64 @@
   - tip_rate
   - group_filter
   split: test
-- id: g100
-  question: Break down mean fare before tips, tolls and fees for trips starting in Staten Island for the month of August 2024
-    for each payment type name.
-  gold_sql: "SELECT TOP (1000) p.payment_name AS payment_type, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
-    JOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240801 AND 20240831\n  AND pz.borough = N'Staten Island'\nGROUP BY p.payment_name\nORDER BY p.payment_name\n"
+- id: g101
+  question: Which 2 days of the week (1 = Monday) had the lowest mean fare before tips, tolls and fees for the month of August
+    2024? Show the day number and the value, ranked.
+  gold_sql: "SELECT TOP (2) d.day_of_week AS day_of_week, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
+    \ f.pickup_date_key BETWEEN 20240801 AND 20240831\nGROUP BY d.day_of_week\nORDER BY value ASC\n"
   request:
     metric: avg_fare
     start: '2024-08-01'
     end: '2024-08-31'
     group_by:
-    - payment_type
-    filters:
-      pickup_borough: Staten Island
-  answer_type: table
-  ordered: false
-  shape: group_filter
-  tags:
-  - avg_fare
-  - group_filter
-  split: test
-- id: g101
-  question: List the 5 days with the lowest tips as a fraction of the base fare in Q4 2024, lowest first, with the date and
-    the value.
-  gold_sql: "SELECT TOP (5) d.[date] AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\nGROUP BY d.[date]\nORDER BY value\
-    \ ASC\n"
-  request:
-    metric: tip_rate
-    start: '2024-10-01'
-    end: '2024-12-31'
-    grain: day
-    limit: 5
+    - day_of_week
+    limit: 2
     order: value_asc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - tip_rate
+  - avg_fare
   - topn
   split: test
 - id: g102
-  question: List the 5 days with the highest revenue earned per trip mile across all of 2024, highest first, with the date
-    and the value.
-  gold_sql: "SELECT TOP (5) d.[date] AS period, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP BY d.[date]\nORDER BY value\
-    \ DESC\n"
+  question: Which 3 payment types had the lowest mean ride time in minutes from January 22, 2024 through January 28, 2024?
+    Show the payment type name and the value, ranked.
+  gold_sql: "SELECT TOP (3) p.payment_name AS payment_type, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key\
+    \ BETWEEN 20240122 AND 20240128\nGROUP BY p.payment_name\nORDER BY value ASC\n"
   request:
-    metric: revenue_per_mile
-    start: '2024-01-01'
-    end: '2024-12-31'
-    grain: day
-    limit: 5
-    order: value_desc
+    metric: avg_trip_duration_min
+    start: '2024-01-22'
+    end: '2024-01-28'
+    group_by:
+    - payment_type
+    limit: 3
+    order: value_asc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - revenue_per_mile
+  - avg_trip_duration_min
   - topn
   split: test
 - id: g103
-  question: Which 3 days had the highest mean ride time in minutes in the fourth quarter of 2024? Show the date and the value,
-    ranked.
-  gold_sql: "SELECT TOP (3) d.[date] AS period, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min\
-    \ BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\nGROUP BY d.[date]\nORDER BY value DESC\n"
+  question: List the 5 pickup hours with the lowest average trip duration in minutes from July 1, 2024 through July 7, 2024,
+    lowest first, with the hour and the value.
+  gold_sql: "SELECT TOP (5) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM\
+    \ dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240701 AND 20240707\nGROUP BY\
+    \ DATEPART(hour, f.pickup_at)\nORDER BY value ASC\n"
   request:
     metric: avg_trip_duration_min
-    start: '2024-10-01'
-    end: '2024-12-31'
-    grain: day
-    limit: 3
-    order: value_desc
+    start: '2024-07-01'
+    end: '2024-07-07'
+    group_by:
+    - pickup_hour
+    limit: 5
+    order: value_asc
   answer_type: table
   ordered: true
   shape: topn
@@ -1940,39 +1951,39 @@
   - topn
   split: test
 - id: g104
-  question: Which 2 pickup boroughs had the highest tip rate on July 23, 2024? Show the borough and the value, ranked.
-  gold_sql: "SELECT TOP (2) pz.borough AS pickup_borough, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM\
-    \ dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
-    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN\
-    \ 20240723 AND 20240723\nGROUP BY pz.borough\nORDER BY value DESC\n"
+  question: Which 5 pickup hours had the lowest total revenue in the week of December 16, 2024 to December 22, 2024? Show
+    the hour and the value, ranked.
+  gold_sql: "SELECT TOP (5) DATEPART(hour, f.pickup_at) AS pickup_hour, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
+    \ f.pickup_date_key BETWEEN 20241216 AND 20241222\nGROUP BY DATEPART(hour, f.pickup_at)\nORDER BY value ASC\n"
   request:
-    metric: tip_rate
-    start: '2024-07-23'
-    end: '2024-07-23'
+    metric: total_revenue
+    start: '2024-12-16'
+    end: '2024-12-22'
     group_by:
-    - pickup_borough
-    limit: 2
-    order: value_desc
+    - pickup_hour
+    limit: 5
+    order: value_asc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - tip_rate
+  - total_revenue
   - topn
   split: test
 - id: g105
-  question: Which 3 pickup boroughs had the highest revenue earned per trip mile in Q1 2024? Show the borough and the value,
-    ranked.
-  gold_sql: "SELECT TOP (3) pz.borough AS pickup_borough, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
+  question: Which 3 pickup zones had the highest total revenue divided by total miles driven during August 2024? Show the
+    zone name and the value, ranked.
+  gold_sql: "SELECT TOP (3) pz.zone_name AS pickup_zone, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\n\
     WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN\
-    \ 20240101 AND 20240331\nGROUP BY pz.borough\nORDER BY value DESC\n"
+    \ 20240801 AND 20240831\nGROUP BY pz.zone_name\nORDER BY value DESC\n"
   request:
     metric: revenue_per_mile
-    start: '2024-01-01'
-    end: '2024-03-31'
+    start: '2024-08-01'
+    end: '2024-08-31'
     group_by:
-    - pickup_borough
+    - pickup_zone
     limit: 3
     order: value_desc
   answer_type: table
@@ -1983,19 +1994,84 @@
   - topn
   split: test
 - id: g106
-  question: Which 3 days of the week (1 = Monday) had the highest average trip duration in minutes in the first quarter of
-    2024? Show the day number and the value, ranked.
-  gold_sql: "SELECT TOP (3) d.day_of_week AS day_of_week, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
-    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
-    \ f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240331\nGROUP BY d.day_of_week\nORDER\
-    \ BY value DESC\n"
+  question: Which 2 pickup boroughs had the highest mean trip length in miles in Q4 2024? Show the borough and the value,
+    ranked. Treat EWR, N/A and Unknown as boroughs too.
+  gold_sql: "SELECT TOP (2) pz.borough AS pickup_borough, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\nGROUP BY pz.borough\n\
+    ORDER BY value DESC\n"
   request:
-    metric: avg_trip_duration_min
-    start: '2024-01-01'
-    end: '2024-03-31'
+    metric: avg_trip_distance_mi
+    start: '2024-10-01'
+    end: '2024-12-31'
+    group_by:
+    - pickup_borough
+    limit: 2
+    order: value_desc
+  answer_type: table
+  ordered: true
+  shape: topn
+  tags:
+  - avg_trip_distance_mi
+  - topn
+  split: test
+- id: g107
+  question: Which 2 days of the week (1 = Monday) had the most completed trips between 2024-05-24 and 2024-06-05 (inclusive)?
+    Show the day number and the value, ranked.
+  gold_sql: "SELECT TOP (2) d.day_of_week AS day_of_week, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240524\
+    \ AND 20240605\nGROUP BY d.day_of_week\nORDER BY value DESC\n"
+  request:
+    metric: completed_trips
+    start: '2024-05-24'
+    end: '2024-06-05'
     group_by:
     - day_of_week
+    limit: 2
+    order: value_desc
+  answer_type: table
+  ordered: true
+  shape: topn
+  tags:
+  - completed_trips
+  - topn
+  split: test
+- id: g108
+  question: Which 3 payment types had the most completed taxi trips for the month of May 2024? Show the payment type name
+    and the value, ranked.
+  gold_sql: "SELECT TOP (3) p.payment_name AS payment_type, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON\
+    \ d.date_key = f.pickup_date_key\nJOIN dw.dim_payment_type p ON p.payment_type_id = f.payment_type_id\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240531\nGROUP BY p.payment_name\n\
+    ORDER BY value DESC\n"
+  request:
+    metric: completed_trips
+    start: '2024-05-01'
+    end: '2024-05-31'
+    group_by:
+    - payment_type
     limit: 3
+    order: value_desc
+  answer_type: table
+  ordered: true
+  shape: topn
+  tags:
+  - completed_trips
+  - topn
+  split: test
+- id: g109
+  question: List the 10 pickup zones with the highest average trip duration in minutes between 2024-01-27 and 2024-02-05 (inclusive),
+    highest first, with the zone name and the value.
+  gold_sql: "SELECT TOP (10) pz.zone_name AS pickup_zone, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240127\
+    \ AND 20240205\nGROUP BY pz.zone_name\nORDER BY value DESC\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-01-27'
+    end: '2024-02-05'
+    group_by:
+    - pickup_zone
+    limit: 10
     order: value_desc
   answer_type: table
   ordered: true
@@ -2004,62 +2080,20 @@
   - avg_trip_duration_min
   - topn
   split: test
-- id: g107
-  question: Which 3 pickup boroughs had the highest total revenue on 2024-01-24? Show the borough and the value, ranked.
-  gold_sql: "SELECT TOP (3) pz.borough AS pickup_borough, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240124 AND 20240124\nGROUP BY pz.borough\nORDER BY value\
-    \ DESC\n"
-  request:
-    metric: total_revenue
-    start: '2024-01-24'
-    end: '2024-01-24'
-    group_by:
-    - pickup_borough
-    limit: 3
-    order: value_desc
-  answer_type: table
-  ordered: true
-  shape: topn
-  tags:
-  - total_revenue
-  - topn
-  split: test
-- id: g108
-  question: List the 2 days of the week (1 = Monday) with the highest average base fare in 2024, highest first, with the day
-    number and the value.
-  gold_sql: "SELECT TOP (2) d.day_of_week AS day_of_week, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
-    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
-    \ f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP BY d.day_of_week\nORDER BY value DESC\n"
-  request:
-    metric: avg_fare
-    start: '2024-01-01'
-    end: '2024-12-31'
-    group_by:
-    - day_of_week
-    limit: 2
-    order: value_desc
-  answer_type: table
-  ordered: true
-  shape: topn
-  tags:
-  - avg_fare
-  - topn
-  split: test
-- id: g109
-  question: List the 2 days of the week (1 = Monday) with the highest average number of passengers per trip from July 29,
-    2024 through August 4, 2024, highest first, with the day number and the value.
-  gold_sql: "SELECT TOP (2) d.day_of_week AS day_of_week, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240729 AND 20240804\nGROUP BY d.day_of_week\n\
-    ORDER BY value DESC\n"
+- id: g110
+  question: List the 10 pickup hours with the highest average number of passengers per trip between 2024-05-02 and 2024-05-22
+    (inclusive), highest first, with the hour and the value.
+  gold_sql: "SELECT TOP (10) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240502 AND 20240522\nGROUP BY\
+    \ DATEPART(hour, f.pickup_at)\nORDER BY value DESC\n"
   request:
     metric: avg_passengers
-    start: '2024-07-29'
-    end: '2024-08-04'
+    start: '2024-05-02'
+    end: '2024-05-22'
     group_by:
-    - day_of_week
-    limit: 2
+    - pickup_hour
+    limit: 10
     order: value_desc
   answer_type: table
   ordered: true
@@ -2068,64 +2102,43 @@
   - avg_passengers
   - topn
   split: test
-- id: g110
-  question: List the 2 days of the week (1 = Monday) with the highest revenue between 2024-08-07 and 2024-08-19 (inclusive),
-    highest first, with the day number and the value.
-  gold_sql: "SELECT TOP (2) d.day_of_week AS day_of_week, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
-    \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240807 AND 20240819\nGROUP BY d.day_of_week\nORDER BY value DESC\n"
+- id: g111
+  question: List the 5 pickup hours with the highest average miles per trip in the week of August 26, 2024 to September 1,
+    2024, highest first, with the hour and the value.
+  gold_sql: "SELECT TOP (5) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
+    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240826 AND 20240901\nGROUP BY DATEPART(hour, f.pickup_at)\nORDER BY\
+    \ value DESC\n"
   request:
-    metric: total_revenue
-    start: '2024-08-07'
-    end: '2024-08-19'
+    metric: avg_trip_distance_mi
+    start: '2024-08-26'
+    end: '2024-09-01'
     group_by:
-    - day_of_week
-    limit: 2
+    - pickup_hour
+    limit: 5
     order: value_desc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - total_revenue
+  - avg_trip_distance_mi
   - topn
   split: test
-- id: g111
-  question: Which 3 pickup hours had the highest ratio of tips to base fare from April through June 2024? Show the hour and
-    the value, ranked.
-  gold_sql: "SELECT TOP (3) DATEPART(hour, f.pickup_at) AS pickup_hour, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0)\
-    \ AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240630\nGROUP BY DATEPART(hour,\
+- id: g112
+  question: Which 3 pickup hours had the highest average riders per trip from January 15, 2024 through January 21, 2024? Show
+    the hour and the value, ranked.
+  gold_sql: "SELECT TOP (3) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM\
+    \ dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
+    \ 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240115 AND 20240121\nGROUP BY DATEPART(hour,\
     \ f.pickup_at)\nORDER BY value DESC\n"
   request:
-    metric: tip_rate
-    start: '2024-04-01'
-    end: '2024-06-30'
+    metric: avg_passengers
+    start: '2024-01-15'
+    end: '2024-01-21'
     group_by:
     - pickup_hour
     limit: 3
     order: value_desc
-  answer_type: table
-  ordered: true
-  shape: topn
-  tags:
-  - tip_rate
-  - topn
-  split: test
-- id: g112
-  question: Which 10 pickup hours had the lowest average number of passengers per trip during April 2024? Show the hour and
-    the value, ranked.
-  gold_sql: "SELECT TOP (10) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
-    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240430\nGROUP BY\
-    \ DATEPART(hour, f.pickup_at)\nORDER BY value ASC\n"
-  request:
-    metric: avg_passengers
-    start: '2024-04-01'
-    end: '2024-04-30'
-    group_by:
-    - pickup_hour
-    limit: 10
-    order: value_asc
   answer_type: table
   ordered: true
   shape: topn
@@ -2134,67 +2147,93 @@
   - topn
   split: test
 - id: g113
-  question: Which 5 days had the highest total amount riders paid across all of 2024? Show the date and the value, ranked.
-  gold_sql: "SELECT TOP (5) d.[date] AS period, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101\
-    \ AND 20241231\nGROUP BY d.[date]\nORDER BY value DESC\n"
+  question: Which 3 days of the week (1 = Monday) had the highest average trip distance in miles across all of 2024? Show
+    the day number and the value, ranked.
+  gold_sql: "SELECT TOP (3) d.day_of_week AS day_of_week, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP BY d.day_of_week\nORDER BY value DESC\n"
   request:
-    metric: total_revenue
+    metric: avg_trip_distance_mi
     start: '2024-01-01'
     end: '2024-12-31'
-    grain: day
-    limit: 5
+    group_by:
+    - day_of_week
+    limit: 3
     order: value_desc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - total_revenue
+  - avg_trip_distance_mi
   - topn
   split: test
 - id: g114
-  question: Which 3 dropoff boroughs had the lowest average trip distance in miles during August 2024? Show the borough and
-    the value, ranked.
-  gold_sql: "SELECT TOP (3) dz.borough AS dropoff_borough, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240801 AND 20240831\nGROUP BY dz.borough\n\
-    ORDER BY value ASC\n"
+  question: List the 2 dropoff boroughs with the highest total revenue divided by total miles driven from November 4, 2024
+    through November 10, 2024, highest first, with the borough and the value. Treat EWR, N/A and Unknown as boroughs too.
+  gold_sql: "SELECT TOP (2) dz.borough AS dropoff_borough, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi), 0) AS value\n\
+    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\n\
+    WHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN\
+    \ 20241104 AND 20241110\nGROUP BY dz.borough\nORDER BY value DESC\n"
   request:
-    metric: avg_trip_distance_mi
-    start: '2024-08-01'
-    end: '2024-08-31'
+    metric: revenue_per_mile
+    start: '2024-11-04'
+    end: '2024-11-10'
     group_by:
     - dropoff_borough
+    limit: 2
+    order: value_desc
+  answer_type: table
+  ordered: true
+  shape: topn
+  tags:
+  - revenue_per_mile
+  - topn
+  split: test
+- id: g115
+  question: List the 3 pickup zones with the highest average fare amount in December 2024, highest first, with the zone name
+    and the value.
+  gold_sql: "SELECT TOP (3) pz.zone_name AS pickup_zone, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20241201 AND 20241231\nGROUP BY pz.zone_name\n\
+    ORDER BY value DESC\n"
+  request:
+    metric: avg_fare
+    start: '2024-12-01'
+    end: '2024-12-31'
+    group_by:
+    - pickup_zone
+    limit: 3
+    order: value_desc
+  answer_type: table
+  ordered: true
+  shape: topn
+  tags:
+  - avg_fare
+  - topn
+  split: test
+- id: g116
+  question: List the 3 pickup zones with the lowest average trip duration in minutes from February through April 2024, lowest
+    first, with the zone name and the value.
+  gold_sql: "SELECT TOP (3) pz.zone_name AS pickup_zone, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
+    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240201\
+    \ AND 20240430\nGROUP BY pz.zone_name\nORDER BY value ASC\n"
+  request:
+    metric: avg_trip_duration_min
+    start: '2024-02-01'
+    end: '2024-04-30'
+    group_by:
+    - pickup_zone
     limit: 3
     order: value_asc
   answer_type: table
   ordered: true
   shape: topn
   tags:
-  - avg_trip_distance_mi
+  - avg_trip_duration_min
   - topn
   split: test
-- id: g115
-  question: List the 5 days with the lowest average trip distance in miles from February through April 2024, lowest first,
-    with the date and the value.
-  gold_sql: "SELECT TOP (5) d.[date] AS period, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN\
-    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
-    \ BETWEEN 20240201 AND 20240430\nGROUP BY d.[date]\nORDER BY value ASC\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-02-01'
-    end: '2024-04-30'
-    grain: day
-    limit: 5
-    order: value_asc
-  answer_type: table
-  ordered: true
-  shape: topn
-  tags:
-  - avg_trip_distance_mi
-  - topn
-  split: test
-- id: g116
+- id: g117
   question: List the 2 payment types with the highest average trip distance in miles on 2024-12-09, highest first, with the
     payment type name and the value.
   gold_sql: "SELECT TOP (2) p.payment_name AS payment_type, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
@@ -2216,9 +2255,9 @@
   - avg_trip_distance_mi
   - topn
   split: test
-- id: g117
+- id: g118
   question: Which 3 dropoff boroughs had the most completed taxi trips for the month of July 2024? Show the borough and the
-    value, ranked.
+    value, ranked. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (3) dz.borough AS dropoff_borough, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
     \ = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND f.trip_status =\
     \ 'completed'\n  AND f.pickup_date_key BETWEEN 20240701 AND 20240731\nGROUP BY dz.borough\nORDER BY value DESC\n"
@@ -2237,7 +2276,7 @@
   - completed_trips
   - topn
   split: test
-- id: g118
+- id: g119
   question: List the 10 days with the highest average base fare in Q1 2024, highest first, with the date and the value.
   gold_sql: "SELECT TOP (10) d.[date] AS period, AVG(CAST(f.fare_amount AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
     \ d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
@@ -2256,8 +2295,9 @@
   - avg_fare
   - topn
   split: test
-- id: g119
-  question: Which 2 dropoff boroughs had the highest total revenue in Q2 2024? Show the borough and the value, ranked.
+- id: g120
+  question: Which 2 dropoff boroughs had the highest total revenue in Q2 2024? Show the borough and the value, ranked. Treat
+    EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (2) dz.borough AS dropoff_borough, SUM(f.total_amount) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date\
     \ d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted = 0\n  AND\
     \ f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240630\nGROUP BY dz.borough\nORDER BY value\
@@ -2277,9 +2317,9 @@
   - total_revenue
   - topn
   split: test
-- id: g120
+- id: g121
   question: List the 3 dropoff boroughs with the highest average trip duration in minutes during November 2024, highest first,
-    with the borough and the value.
+    with the borough and the value. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (3) dz.borough AS dropoff_borough, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted\
     \ = 0\n  AND f.trip_status = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241101\
@@ -2299,7 +2339,7 @@
   - avg_trip_duration_min
   - topn
   split: test
-- id: g121
+- id: g122
   question: Which 3 pickup zones had the most completed taxi trips from July through August 2024? Show the zone name and the
     value, ranked.
   gold_sql: "SELECT TOP (3) pz.zone_name AS pickup_zone, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
@@ -2320,9 +2360,9 @@
   - completed_trips
   - topn
   split: test
-- id: g122
+- id: g123
   question: Which 2 dropoff boroughs had the highest mean passenger count from July 22, 2024 through July 28, 2024? Show the
-    borough and the value, ranked.
+    borough and the value, ranked. Treat EWR, N/A and Unknown as boroughs too.
   gold_sql: "SELECT TOP (2) dz.borough AS dropoff_borough, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip\
     \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone dz ON dz.zone_sk = f.do_zone_sk\nWHERE f.is_deleted\
     \ = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240722\
@@ -2342,7 +2382,7 @@
   - avg_passengers
   - topn
   split: test
-- id: g123
+- id: g124
   question: Which 5 pickup hours had the highest average riders per trip between 2024-03-29 and 2024-04-18 (inclusive)? Show
     the hour and the value, ranked.
   gold_sql: "SELECT TOP (5) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM\
@@ -2364,7 +2404,7 @@
   - avg_passengers
   - topn
   split: test
-- id: g124
+- id: g125
   question: List the 10 pickup hours with the highest mean ride time in minutes for the month of February 2024, highest first,
     with the hour and the value.
   gold_sql: "SELECT TOP (10) DATEPART(hour, f.pickup_at) AS pickup_hour, AVG(CAST(f.duration_min AS FLOAT)) AS value\nFROM\
@@ -2386,38 +2426,36 @@
   - avg_trip_duration_min
   - topn
   split: test
-- id: g125
-  question: List the 3 pickup boroughs with the lowest average trip distance in miles from January 15, 2024 through January
-    21, 2024, lowest first, with the borough and the value.
-  gold_sql: "SELECT TOP (3) pz.borough AS pickup_borough, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_zone pz ON pz.zone_sk = f.pu_zone_sk\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240115 AND 20240121\nGROUP BY pz.borough\n\
-    ORDER BY value ASC\n"
+- id: g126
+  question: Give me the average trip distance in miles per day in the week of December 2, 2024 to December 8, 2024. Include
+    the date.
+  gold_sql: "SELECT TOP (1000) d.[date] AS period, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
+    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
+    \ f.pickup_date_key BETWEEN 20241202 AND 20241208\nGROUP BY d.[date]\nORDER BY d.[date]\n"
   request:
     metric: avg_trip_distance_mi
-    start: '2024-01-15'
-    end: '2024-01-21'
-    group_by:
-    - pickup_borough
-    limit: 3
-    order: value_asc
+    start: '2024-12-02'
+    end: '2024-12-08'
+    grain: day
   answer_type: table
-  ordered: true
-  shape: topn
+  ordered: false
+  shape: grain
   tags:
   - avg_trip_distance_mi
-  - topn
+  - grain
   split: test
-- id: g126
-  question: Show completed taxi trips per day from September 25, 2024 to October 1, 2024, with the date and the value.
-  gold_sql: "SELECT TOP (1000) d.[date] AS period, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240925\
-    \ AND 20241001\nGROUP BY d.[date]\nORDER BY d.[date]\n"
+- id: g127
+  question: Show finished rides per month from January through April 2024, with the month start date (first day of the month)
+    and the value.
+  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key\
+    \ BETWEEN 20240101 AND 20240430\nGROUP BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month],\
+    \ 1)\n"
   request:
     metric: completed_trips
-    start: '2024-09-25'
-    end: '2024-10-01'
-    grain: day
+    start: '2024-01-01'
+    end: '2024-04-30'
+    grain: month
   answer_type: table
   ordered: false
   shape: grain
@@ -2425,125 +2463,15 @@
   - completed_trips
   - grain
   split: test
-- id: g127
-  question: Show tip rate per month across all of 2024, with the month start date (first day of the month) and the value.
-  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
-    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP\
-    \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
-  request:
-    metric: tip_rate
-    start: '2024-01-01'
-    end: '2024-12-31'
-    grain: month
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - tip_rate
-  - grain
-  split: test
 - id: g128
-  question: Give me the mean trip length in miles per day in May 2024. Include the date.
-  gold_sql: "SELECT TOP (1000) d.[date] AS period, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip f\n\
-    JOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND\
-    \ f.pickup_date_key BETWEEN 20240501 AND 20240531\nGROUP BY d.[date]\nORDER BY d.[date]\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-05-01'
-    end: '2024-05-31'
-    grain: day
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - avg_trip_distance_mi
-  - grain
-  split: test
-- id: g129
-  question: Give me the average number of passengers per trip per month across all of 2024. Include the month start date (first
-    day of the month).
-  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
-    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP BY\
-    \ DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
-  request:
-    metric: avg_passengers
-    start: '2024-01-01'
-    end: '2024-12-31'
-    grain: month
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - avg_passengers
-  - grain
-  split: test
-- id: g130
-  question: Give me the mean trip length in miles per month in 2024. Include the month start date (first day of the month).
-  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS\
-    \ value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP BY DATEFROMPARTS(d.[year], d.[month], 1)\n\
-    ORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
-  request:
-    metric: avg_trip_distance_mi
-    start: '2024-01-01'
-    end: '2024-12-31'
-    grain: month
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - avg_trip_distance_mi
-  - grain
-  split: test
-- id: g131
-  question: Show tips as a fraction of the base fare per month in the second quarter of 2024, with the month start date (first
-    day of the month) and the value.
-  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
-    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
-    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240401 AND 20240630\nGROUP\
-    \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
-  request:
-    metric: tip_rate
-    start: '2024-04-01'
-    end: '2024-06-30'
-    grain: month
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - tip_rate
-  - grain
-  split: test
-- id: g132
-  question: Show tip rate per week (weeks start Monday) from February 26, 2024 to March 17, 2024, with the week start date
-    and the value.
-  gold_sql: "SELECT TOP (1000) d.week_start AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
-    \  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240226 AND 20240317\nGROUP BY d.week_start\nORDER BY d.week_start\n"
-  request:
-    metric: tip_rate
-    start: '2024-02-26'
-    end: '2024-03-17'
-    grain: week
-  answer_type: table
-  ordered: false
-  shape: grain
-  tags:
-  - tip_rate
-  - grain
-  split: test
-- id: g133
-  question: Show average trip duration in minutes per month across all of 2024, with the month start date (first day of the
-    month) and the value.
+  question: Give me the average minutes per trip per month in Q4 2024. Include the month start date (first day of the month).
   gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, AVG(CAST(f.duration_min AS FLOAT)) AS value\n\
     FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP\
+    \ = 'completed'\n  AND f.duration_min BETWEEN 1 AND 180\n  AND f.pickup_date_key BETWEEN 20241001 AND 20241231\nGROUP\
     \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
   request:
     metric: avg_trip_duration_min
-    start: '2024-01-01'
+    start: '2024-10-01'
     end: '2024-12-31'
     grain: month
   answer_type: table
@@ -2553,18 +2481,89 @@
   - avg_trip_duration_min
   - grain
   split: test
-- id: g134
-  question: Give me the mean passenger count per month from June through August 2024. Include the month start date (first
-    day of the month).
-  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, AVG(CAST(f.passenger_count AS FLOAT)) AS value\n\
-    FROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status\
-    \ = 'completed'\n  AND f.passenger_count IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240601 AND 20240831\nGROUP BY\
-    \ DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
+- id: g129
+  question: Show total tips divided by total base fare per day from June 29, 2024 to July 5, 2024, with the date and the value.
+  gold_sql: "SELECT TOP (1000) d.[date] AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240629 AND 20240705\nGROUP BY d.[date]\nORDER BY d.[date]\n"
+  request:
+    metric: tip_rate
+    start: '2024-06-29'
+    end: '2024-07-05'
+    grain: day
+  answer_type: table
+  ordered: false
+  shape: grain
+  tags:
+  - tip_rate
+  - grain
+  split: test
+- id: g130
+  question: Give me the average trip distance in miles per week (weeks start Monday) from July 22, 2024 to August 11, 2024.
+    Include the week start date.
+  gold_sql: "SELECT TOP (1000) d.week_start AS period, AVG(CAST(f.trip_distance_mi AS FLOAT)) AS value\nFROM dw.fact_trip\
+    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n\
+    \  AND f.pickup_date_key BETWEEN 20240722 AND 20240811\nGROUP BY d.week_start\nORDER BY d.week_start\n"
+  request:
+    metric: avg_trip_distance_mi
+    start: '2024-07-22'
+    end: '2024-08-11'
+    grain: week
+  answer_type: table
+  ordered: false
+  shape: grain
+  tags:
+  - avg_trip_distance_mi
+  - grain
+  split: test
+- id: g131
+  question: Give me the total tips divided by total base fare per month from May through July 2024. Include the month start
+    date (first day of the month).
+  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
+    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240501 AND 20240731\nGROUP\
+    \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
+  request:
+    metric: tip_rate
+    start: '2024-05-01'
+    end: '2024-07-31'
+    grain: month
+  answer_type: table
+  ordered: false
+  shape: grain
+  tags:
+  - tip_rate
+  - grain
+  split: test
+- id: g132
+  question: Show total revenue divided by total miles driven per month in 2024, with the month start date (first day of the
+    month) and the value.
+  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.total_amount) / NULLIF(SUM(f.trip_distance_mi),\
+    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.trip_distance_mi > 0\n  AND f.pickup_date_key BETWEEN 20240101 AND 20241231\nGROUP\
+    \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
+  request:
+    metric: revenue_per_mile
+    start: '2024-01-01'
+    end: '2024-12-31'
+    grain: month
+  answer_type: table
+  ordered: false
+  shape: grain
+  tags:
+  - revenue_per_mile
+  - grain
+  split: test
+- id: g133
+  question: Show average riders per trip per day from January 1, 2024 through January 7, 2024, with the date and the value.
+  gold_sql: "SELECT TOP (1000) d.[date] AS period, AVG(CAST(f.passenger_count AS FLOAT)) AS value\nFROM dw.fact_trip f\nJOIN\
+    \ dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.passenger_count\
+    \ IS NOT NULL\n  AND f.pickup_date_key BETWEEN 20240101 AND 20240107\nGROUP BY d.[date]\nORDER BY d.[date]\n"
   request:
     metric: avg_passengers
-    start: '2024-06-01'
-    end: '2024-08-31'
-    grain: month
+    start: '2024-01-01'
+    end: '2024-01-07'
+    grain: day
   answer_type: table
   ordered: false
   shape: grain
@@ -2572,22 +2571,41 @@
   - avg_passengers
   - grain
   split: test
-- id: g135
-  question: Show finished rides per week (weeks start Monday) from September 23, 2024 to October 27, 2024, with the week start
-    date and the value.
+- id: g134
+  question: Give me the completed trips per week (weeks start Monday) from March 25, 2024 to April 28, 2024. Include the week
+    start date.
   gold_sql: "SELECT TOP (1000) d.week_start AS period, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
-    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240923\
-    \ AND 20241027\nGROUP BY d.week_start\nORDER BY d.week_start\n"
+    \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240325\
+    \ AND 20240428\nGROUP BY d.week_start\nORDER BY d.week_start\n"
   request:
     metric: completed_trips
-    start: '2024-09-23'
-    end: '2024-10-27'
+    start: '2024-03-25'
+    end: '2024-04-28'
     grain: week
   answer_type: table
   ordered: false
   shape: grain
   tags:
   - completed_trips
+  - grain
+  split: test
+- id: g135
+  question: Give me the tip rate per month from July through October 2024. Include the month start date (first day of the
+    month).
+  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
+    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND\
+    \ f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240701 AND 20241031\nGROUP\
+    \ BY DATEFROMPARTS(d.[year], d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
+  request:
+    metric: tip_rate
+    start: '2024-07-01'
+    end: '2024-10-31'
+    grain: month
+  answer_type: table
+  ordered: false
+  shape: grain
+  tags:
+  - tip_rate
   - grain
   split: test
 - id: g136
@@ -2786,7 +2804,7 @@
   - grain_filter
   split: test
 - id: g146
-  question: Show completed taxi trips per day for pickups between 8 am and 9 am in July 2024, with the date and the value.
+  question: Show completed taxi trips per day for pickups from 8:00 am to 8:59 am in July 2024, with the date and the value.
   gold_sql: "SELECT TOP (1000) d.[date] AS period, COUNT(*) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key\
     \ = f.pickup_date_key\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.pickup_date_key BETWEEN 20240701\
     \ AND 20240731\n  AND DATEPART(hour, f.pickup_at) = 8\nGROUP BY d.[date]\nORDER BY d.[date]\n"
@@ -2848,17 +2866,18 @@
   - grain_filter
   split: test
 - id: g149
-  question: Give me the tips as a fraction of the base fare per day for Creative Mobile Technologies trips from July 15, 2024
-    through July 21, 2024. Include the date.
-  gold_sql: "SELECT TOP (1000) d.[date] AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount), 0) AS value\nFROM dw.fact_trip\
-    \ f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id = f.vendor_id\nWHERE f.is_deleted\
-    \ = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key BETWEEN 20240715 AND 20240721\n\
-    \  AND v.vendor_name = N'Creative Mobile Technologies'\nGROUP BY d.[date]\nORDER BY d.[date]\n"
+  question: Give me the tip rate per month for Creative Mobile Technologies trips across all of 2024. Include the month start
+    date (first day of the month).
+  gold_sql: "SELECT TOP (1000) DATEFROMPARTS(d.[year], d.[month], 1) AS period, SUM(f.tip_amount) / NULLIF(SUM(f.fare_amount),\
+    \ 0) AS value\nFROM dw.fact_trip f\nJOIN dw.dim_date d ON d.date_key = f.pickup_date_key\nJOIN dw.dim_vendor v ON v.vendor_id\
+    \ = f.vendor_id\nWHERE f.is_deleted = 0\n  AND f.trip_status = 'completed'\n  AND f.payment_type_id = 1\n  AND f.pickup_date_key\
+    \ BETWEEN 20240101 AND 20241231\n  AND v.vendor_name = N'Creative Mobile Technologies'\nGROUP BY DATEFROMPARTS(d.[year],\
+    \ d.[month], 1)\nORDER BY DATEFROMPARTS(d.[year], d.[month], 1)\n"
   request:
     metric: tip_rate
-    start: '2024-07-15'
-    end: '2024-07-21'
-    grain: day
+    start: '2024-01-01'
+    end: '2024-12-31'
+    grain: month
     filters:
       vendor: Creative Mobile Technologies
   answer_type: table

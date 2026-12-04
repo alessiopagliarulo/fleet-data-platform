@@ -58,3 +58,26 @@ def test_contains_result_allows_extra_columns():
     assert not contains_result([[5]], [["2024-01", 6]], ordered=False)
     assert not contains_result([[1, 2]], [[1]], ordered=False)  # missing a gold column
     assert not contains_result([[1]], [[1, 0], [1, 0]], ordered=False)  # extra rows still fail
+
+
+def test_wilson_ci():
+    from fleet.agent.scoring import wilson_ci
+
+    lo, hi = wilson_ci(29, 29)
+    assert hi == 1.0 and 0.87 < lo < 0.89  # not zero-width at 100%
+    lo, hi = wilson_ci(28, 29)
+    assert abs(lo - 0.8282) < 1e-3 and abs(hi - 0.9939) < 1e-3
+
+
+def test_mcnemar_and_newcombe():
+    from fleet.agent.scoring import mcnemar_exact_p, paired_diff_ci
+
+    assert mcnemar_exact_p(0, 4) == 0.125
+    assert mcnemar_exact_p(0, 0) == 1.0
+    assert mcnemar_exact_p(1, 5) == 0.21875
+    d, lo, hi = paired_diff_ci(25, 0, 4, 0)
+    assert abs(d - 4 / 29) < 1e-9 and lo < 0 < hi  # 4-0 on 29: CI still includes zero
+    d, lo, hi = paired_diff_ci(20, 0, 0, 9)
+    assert d == 0 and lo < 0 < hi
+    d, lo, hi = paired_diff_ci(0, 0, 30, 0)
+    assert d == 1 and lo > 0.8

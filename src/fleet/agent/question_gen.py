@@ -29,7 +29,6 @@ METRIC_PHRASES: dict[str, tuple[bool, list[str]]] = {
             "total revenue",
             "gross revenue (fare plus tips, tolls and fees)",
             "total amount riders paid",
-            "revenue",
         ],
     ),
     "avg_fare": (
@@ -38,7 +37,7 @@ METRIC_PHRASES: dict[str, tuple[bool, list[str]]] = {
     ),
     "revenue_per_mile": (
         False,
-        ["revenue per mile", "total revenue per mile driven", "revenue earned per trip mile"],
+        ["revenue per mile", "total revenue divided by total miles driven"],
     ),
     "avg_trip_distance_mi": (
         False,
@@ -48,7 +47,7 @@ METRIC_PHRASES: dict[str, tuple[bool, list[str]]] = {
         False,
         ["average trip duration in minutes", "mean ride time in minutes", "average minutes per trip"],
     ),
-    "tip_rate": (False, ["tip rate", "ratio of tips to base fare", "tips as a fraction of the base fare"]),
+    "tip_rate": (False, ["tip rate", "total tips divided by total base fare"]),
     "avg_passengers": (
         False,
         ["average number of passengers per trip", "mean passenger count", "average riders per trip"],
@@ -77,14 +76,15 @@ DAY_NAMES = {
 }
 
 
-def _hour(h: int) -> str:
-    return f"{h % 12 or 12} {'am' if h < 12 else 'pm'}"
+def _hour(h: int, minute: int | None = None) -> str:
+    clock = f"{h % 12 or 12}" if minute is None else f"{h % 12 or 12}:{minute:02d}"
+    return f"{clock} {'am' if h < 12 else 'pm'}"
 
 
 def filter_phrase(dim: str, v, rng: random.Random) -> str:
     if dim == "pickup_hour":
         return rng.choice(
-            [f"for pickups between {_hour(v)} and {_hour(v + 1)}", f"in the {v}:00 pickup hour"]
+            [f"for pickups from {_hour(v, 0)} to {_hour(v, 59)}", f"in the {_hour(v)} pickup hour"]
         )
     if dim == "day_of_week":
         return rng.choice([f"on {DAY_NAMES[v]}s", f"for trips picked up on a {DAY_NAMES[v]}"])
@@ -200,6 +200,11 @@ class Generated:
         return self.request.model_dump_json()
 
 
+def _borough_note(dim: str) -> str:
+    """The zone table also has EWR, N/A and Unknown in its borough column; say they count."""
+    return " Treat EWR, N/A and Unknown as boroughs too." if dim.endswith("_borough") else ""
+
+
 def _metric_np(rng: random.Random, metric: str) -> tuple[bool, str]:
     is_count, phrases = METRIC_PHRASES[metric]
     return is_count, rng.choice(phrases)
@@ -242,7 +247,7 @@ def make_one(shape: str, rng: random.Random) -> Generated:
         else:
             q = f"Break down {np_}{fp} {when} {rng.choice(GROUP_PHRASES[g])}."
         req = MetricRequest(metric=metric, start=s, end=e, group_by=[g], filters=filters)
-        return Generated(shape, q, req, "table", False)
+        return Generated(shape, q + _borough_note(g), req, "table", False)
 
     if shape == "topn":
         g = rng.choice([d for d in TOPN_NOUN if d in dims] + ["day"])
@@ -269,7 +274,7 @@ def make_one(shape: str, rng: random.Random) -> Generated:
             metric=metric, start=s, end=e, limit=n, order="value_desc" if desc else "value_asc",
             grain="day" if g == "day" else None, group_by=[] if g == "day" else [g],
         )  # fmt: skip
-        return Generated(shape, q, req, "table", True)
+        return Generated(shape, q + _borough_note(g), req, "table", True)
 
     if shape in ("grain", "grain_filter"):
         grain = rng.choice(["day", "day", "week", "month", "month"])

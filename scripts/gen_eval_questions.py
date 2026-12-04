@@ -8,12 +8,14 @@ Needs the warehouse with all of 2024 loaded. Refuses to overwrite an audit file 
 """
 
 import argparse
+import math
 import random
 import sys
 
 import yaml
 
 from fleet.agent.question_gen import SEED, SHAPES, candidates, describe, gold_sql, rendered_gold
+from fleet.agent.scoring import REL_TOL
 from fleet.agent.tools import execute
 from fleet.config import REPO_ROOT
 
@@ -24,7 +26,8 @@ MAX_ROWS = 300
 MAX_TRIES = 200  # per shape, guards against a shape that can never validate
 
 AUDIT_HEADER = """\
-# Audit of generated eval questions: {n} picked at random (seed {seed}) from generated_questions.yaml.
+# Audit of generated eval questions: {n} picked at random (seed {seed}) from generated_questions.yaml,
+# chosen so every question shape and every metric appears at least once.
 #
 # The SQL is produced by the semantic layer compiler, so it is right for its request by construction.
 # The one thing to check: does the question ask for exactly what `means` says?
@@ -47,13 +50,33 @@ def validate(g, sql: str, params: dict) -> str | None:
         return "too many rows"
     if any(r[-1] is None for r in rows):
         return "NULL value"
+    if (req.group_by or req.grain) and len(rows) < 2:
+        return "one-row table"
     if req.order:
-        values = [round(float(r[-1]), 6) for r in rows]
-        if len(set(values)) != len(values):
-            return "tie in ranking"
         if len(rows) <= req.limit:
             return "fewer rows than N"
+        values = [float(r[-1]) for r in rows]
+        if any(math.isclose(x, y, rel_tol=REL_TOL) for x, y in zip(values, values[1:], strict=False)):
+            return "near-tie in ranking"  # within the scorer's tolerance, so order could flip
     return None
+
+
+def coverage_sample(rows: list[dict], size: int, rng: random.Random) -> list[dict]:
+    """Random sample that first covers every shape and every metric at least once, then fills at random.
+
+    Wording errors come from templates, so a plain random 20 could miss a whole shape or metric phrase.
+    """
+    pool = rows[:]
+    rng.shuffle(pool)
+    picked: list[dict] = []
+    need = {("shape", r["shape"]) for r in rows} | {("metric", r["request"]["metric"]) for r in rows}
+    for r in pool:
+        keys = {("shape", r["shape"]), ("metric", r["request"]["metric"])}
+        if keys & need:
+            picked.append(r)
+            need -= keys
+    picked += [r for r in pool if r not in picked][: size - len(picked)]
+    return picked[:size]
 
 
 def main() -> int:
@@ -107,7 +130,7 @@ def main() -> int:
     )
     OUT.write_text(header + yaml.safe_dump(rows, sort_keys=False, width=120, allow_unicode=True))
 
-    sample = random.Random(SEED + 1).sample(rows, AUDIT_SIZE)  # noqa: S311
+    sample = coverage_sample(rows, AUDIT_SIZE, random.Random(SEED + 1))  # noqa: S311
     by_id = {g_row["id"]: g for g_row, g in zip(rows, kept, strict=True)}
     audit = [
         {

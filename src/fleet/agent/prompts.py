@@ -1,6 +1,7 @@
 """System prompts for the two agent setups."""
 
 from fleet.agent.schema_doc import schema_prompt
+from fleet.semantic import load_model
 
 COMMON = """You answer business questions about a ride-hail fleet from a SQL Server warehouse.
 
@@ -44,5 +45,28 @@ Write the SQL yourself with run_sql. Use describe_table if you need column detai
 """
 
 
+DEFINITIONS = """
+Official metric definitions (use them when a question names one of these metrics; each also applies
+f.is_deleted = 0 on dw.fact_trip f):
+
+{definitions}
+"""
+
+
+def metric_definitions() -> str:
+    """The semantic layer's metric definitions as text: the same facts query_metric applies."""
+    m = load_model()
+    return "\n".join(
+        f"- {x.name}: {x.description} SQL: {x.sql}"
+        + (f" WHERE {' AND '.join(x.filters)}" if x.filters else "")
+        for x in m.metrics
+    )
+
+
 def build_system(mode: str) -> str:
-    return COMMON.format(schema=schema_prompt()) + (SEMANTIC if mode == "semantic" else BASELINE)
+    base = COMMON.format(schema=schema_prompt())
+    if mode == "semantic":
+        return base + SEMANTIC
+    if mode == "baseline_defs":  # eval ablation: same definitions as the semantic layer, no query_metric tool
+        return base + DEFINITIONS.format(definitions=metric_definitions()) + BASELINE
+    return base + BASELINE

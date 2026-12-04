@@ -1,6 +1,17 @@
 # Agent eval
 
-60 business questions with gold SQL, used by `scripts/eval_agent.py` (`make bench` runs it).
+Two question sets, scored by `scripts/eval_agent.py` (`make eval`, also part of `make bench`):
+
+- free-form: `questions.yaml`, 60 hand-written business questions with gold SQL reviewed by Alessio,
+  split once into 31 dev (used to tune the prompt) and 29 test (scored, never tuned on).
+- generated: `generated_questions.yaml`, 150 questions built by `scripts/gen_eval_questions.py` from
+  `semantic/metrics.yaml` (metric x dates x filters x group-by / top-N / time grain), with varied wording.
+  Gold SQL is the semantic compiler's output for the question's `request`, so it is right by construction
+  (a unit test checks every row). What can still be wrong is the wording, so Alessio audits a random 20
+  in `generated_audit.yaml`. Known bias: these questions map one-to-one onto `query_metric`, so they
+  favor the semantic setup. Report the two sets separately and never pool them.
+
+Both sets run on Claude Sonnet 5.5 and Claude Haiku 5.5.
 
 ## How scoring works
 
@@ -12,13 +23,20 @@ For each question the script runs the gold SQL and the agent, then compares resu
 - `refuse` rows have no gold SQL. They pass if the agent declines (empty SQL, no error).
 - Two setups run: `baseline` (schema-only prompt, tools describe_table and run_sql) and `semantic`
   (adds the semantic layer tools list_metrics and query_metric).
-- Reported numbers: accuracy with a bootstrap 95% CI (10000 resamples, fixed seed), the paired
-  difference semantic minus baseline with its CI, mean latency, total tokens and cost per 100 questions.
-- Headline numbers use only rows with `reviewed: true`. All rows (including drafts) are reported
-  separately and labelled draft.
+- Reported numbers, per set and model: accuracy with a bootstrap 95% CI (10000 resamples, fixed seed),
+  the paired difference semantic minus baseline (and Haiku minus Sonnet) with its CI and a `significant`
+  flag (CI excludes zero), mean latency, tokens per question and cost per 100 questions.
+- Free-form numbers use only rows with `reviewed: true`.
 
-Run it: `uv run python scripts/eval_agent.py --mode both` (needs ANTHROPIC_API_KEY and the stack up with
-data loaded). Useful flags: `--reviewed-only`, `--tag full_year`, `--limit 10`.
+Run it: `make eval` (pauses the simulator and CDC so live answers hold still; needs ANTHROPIC_API_KEY and
+all of 2024 loaded). Flags: `--models`, `--modes`, `--sets`, `--limit 3` (smoke run), `--rescore`
+(re-judge saved answers without API calls). Regenerate the generated set: `uv run python
+scripts/gen_eval_questions.py` (refuses to overwrite a started audit).
+
+## How to audit a generated question
+
+Open `generated_audit.yaml`. For each of the 20 rows, read `question` and `means`. If the question asks
+for exactly what `means` says, set `reviewed: true`. If not, leave it false and say why in `note`.
 
 ## How to review a row
 

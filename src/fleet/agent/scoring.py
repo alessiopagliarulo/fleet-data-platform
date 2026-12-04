@@ -77,3 +77,45 @@ def bootstrap_ci(values: list[float], seed: int = SEED, resamples: int = BOOTSTR
     means = arr[rng.integers(0, len(arr), size=(resamples, len(arr)))].mean(axis=1)
     lo, hi = np.percentile(means, [2.5, 97.5])
     return float(arr.mean()), float(lo), float(hi)
+
+
+Z95 = 1.959963984540054
+
+
+def wilson_ci(passed: int, n: int, z: float = Z95) -> tuple[float, float]:
+    """Wilson score interval for a pass rate. Stays inside [0, 1] and is not zero-width at 0/n or n/n."""
+    if n == 0:
+        return math.nan, math.nan
+    p = passed / n
+    centre = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, centre - half), min(1.0, centre + half)
+
+
+def mcnemar_exact_p(only_a: int, only_b: int) -> float:
+    """Two-sided exact McNemar test: a binomial test on the questions where the two setups disagree."""
+    k, n = min(only_a, only_b), only_a + only_b
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
+    return min(1.0, 2 * tail)
+
+
+def paired_diff_ci(both: int, only_a: int, only_b: int, neither: int, z: float = Z95):
+    """Difference in pass rate (b - a) on the same questions, with Newcombe's hybrid score CI (method 10).
+
+    Newcombe (1998), Statistics in Medicine 17:2635. Built from the two Wilson intervals and the
+    correlation of the paired outcomes; behaves well for small n and rates near 0 or 1.
+    """
+    n = both + only_a + only_b + neither
+    if n == 0:
+        return math.nan, math.nan, math.nan
+    p_a, p_b = (both + only_a) / n, (both + only_b) / n
+    l_a, u_a = wilson_ci(both + only_a, n, z)
+    l_b, u_b = wilson_ci(both + only_b, n, z)
+    denom = (both + only_a) * (only_b + neither) * (both + only_b) * (only_a + neither)
+    phi = (both * neither - only_a * only_b) / math.sqrt(denom) if denom else 0.0
+    d = p_b - p_a
+    lower = (p_b - l_b) ** 2 - 2 * phi * (p_b - l_b) * (u_a - p_a) + (u_a - p_a) ** 2
+    upper = (u_b - p_b) ** 2 - 2 * phi * (u_b - p_b) * (p_a - l_a) + (p_a - l_a) ** 2
+    return d, max(-1.0, d - math.sqrt(max(lower, 0.0))), min(1.0, d + math.sqrt(max(upper, 0.0)))

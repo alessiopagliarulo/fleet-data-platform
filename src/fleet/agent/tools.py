@@ -95,6 +95,7 @@ TOOL_SPECS = {
 MODE_TOOLS = {
     "semantic": ["list_metrics", "describe_table", "query_metric", "run_sql"],
     "baseline": ["describe_table", "run_sql"],
+    "baseline_defs": ["describe_table", "run_sql"],  # eval ablation: definitions in the prompt, no tool
 }
 
 

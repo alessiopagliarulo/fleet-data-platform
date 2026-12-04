@@ -19,7 +19,10 @@ NOTES = {
         "rows: filter is_deleted = 0. pu_zone_sk/do_zone_sk join dw.dim_zone.zone_sk; pickup_date_key "
         "joins dw.dim_date.date_key; vendor_id and payment_type_id join their dims."
     ),
-    "dw.dim_zone": "SCD type 2: use is_current = 1 for current attributes.",
+    "dw.dim_zone": (
+        "SCD type 2. For trip questions join f.pu_zone_sk/f.do_zone_sk = zone_sk (the version valid at trip "
+        "time) and do not filter is_current; use is_current = 1 only when asking about zones themselves."
+    ),
     "dw.dim_date": "date_key is yyyymmdd; day_of_week 1 = Monday; week_start is the Monday of the week.",
 }
 

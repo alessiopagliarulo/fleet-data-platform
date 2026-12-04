@@ -49,7 +49,7 @@ def answer(
     start = time.monotonic()
     usage = {"in": 0, "out": 0}
     try:
-        if mode not in ("semantic", "baseline"):
+        if mode not in ("semantic", "baseline", "baseline_defs"):
             raise ValueError(f"unknown mode: {mode}")
         if client is None:
             if not settings.anthropic_api_key:
