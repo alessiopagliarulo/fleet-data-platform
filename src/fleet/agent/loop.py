@@ -36,12 +36,16 @@ def _blocks_to_dicts(content) -> list[dict]:
     return out
 
 
-def answer(question: str, mode: str = "semantic", client=None, executor: Executor = execute) -> AgentAnswer:
-    """Answer one question. Never raises: failures are reported in AgentAnswer.error."""
+def answer(
+    question: str, mode: str = "semantic", client=None, executor: Executor = execute, model: str | None = None
+) -> AgentAnswer:
+    """Answer one question. Never raises: failures are reported in AgentAnswer.error.
+
+    `model` overrides settings.agent_model (the eval compares models).
+    """
     settings = get_settings()
-    result = AgentAnswer(
-        question=question, answer="", sql="", columns=[], rows=[], model=settings.agent_model
-    )
+    model = model or settings.agent_model
+    result = AgentAnswer(question=question, answer="", sql="", columns=[], rows=[], model=model)
     start = time.monotonic()
     usage = {"in": 0, "out": 0}
     try:
@@ -54,7 +58,7 @@ def answer(question: str, mode: str = "semantic", client=None, executor: Executo
 
             client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         toolbox = Toolbox(mode, executor)
-        submitted = _run_loop(client, settings.agent_model, question, mode, toolbox, usage)
+        submitted = _run_loop(client, model, question, mode, toolbox, usage)
         result.answer = str(submitted.get("answer", ""))
         if toolbox.last:
             last = toolbox.last

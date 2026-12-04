@@ -30,10 +30,10 @@ bench:  ## writes results/*.json (stack must be up); pauses the live simulator a
 	uv run python scripts/bench_api.py
 	$(MAKE) eval
 
-eval:  ## agent eval on the held-out test split; pauses live writers so live-trip answers hold still
+eval:  ## agent eval: free-form test split + generated set, Sonnet and Haiku; pauses live writers meanwhile
 	docker compose stop simulator
 	docker compose exec -T airflow-scheduler airflow dags pause trips_cdc
-	uv run python scripts/eval_agent.py --split test; s=$$?; \
+	uv run python scripts/eval_agent.py; s=$$?; \
 	docker compose exec -T airflow-scheduler airflow dags unpause trips_cdc; docker compose start simulator; \
 	[ $$s -eq 0 ]
 

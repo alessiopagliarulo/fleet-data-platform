@@ -1,0 +1,128 @@
+# Audit of generated eval questions: 20 picked at random (seed 20241205) from generated_questions.yaml.
+#
+# The SQL is produced by the semantic layer compiler, so it is right for its request by construction.
+# The one thing to check: does the question ask for exactly what `means` says?
+#   - same metric, same dates, same filters, same rows (one number / one row per X / top N)?
+#   - would a careful analyst read the question that way, with no other sensible reading?
+# If yes, change `reviewed: false` to `reviewed: true`.
+# If no, leave it false and write what is wrong in `note:`. The eval reports how many passed.
+
+- id: g007
+  question: What was the total amount riders paid in December 2024?
+  means: total_revenue (Sum of total_amount (fare, tips, tolls, fees) on completed trips) | dates 2024-12-01 to 2024-12-31 | one number
+  reviewed: false
+  note: ''
+
+- id: g013
+  question: What was the total amount riders paid in the week of May 27, 2024 to June 2, 2024?
+  means: total_revenue (Sum of total_amount (fare, tips, tolls, fees) on completed trips) | dates 2024-05-27 to 2024-06-02 | one number
+  reviewed: false
+  note: ''
+
+- id: g027
+  question: What was the tip rate on Sundays, in Q1 2024?
+  means: tip_rate (Tips divided by base fare on completed credit-card trips (cash tips are not recorded)) | dates 2024-01-01 to 2024-03-31 | only day_of_week = 7 | one number
+  reviewed: false
+  note: ''
+
+- id: g029
+  question: What was the revenue earned per trip mile for pickups in the Midtown Center zone, on 2024-10-11?
+  means: revenue_per_mile (Total revenue divided by total miles on completed trips with distance above 0) | date 2024-10-11 | only pickup_zone = Midtown Center | one number
+  reviewed: false
+  note: ''
+
+- id: g046
+  question: How many completed taxi trips were there for pickups in the Upper East Side South zone, for the month of September 2024?
+  means: completed_trips (Number of completed trips) | dates 2024-09-01 to 2024-09-30 | only pickup_zone = Upper East Side South | one number
+  reviewed: false
+  note: ''
+
+- id: g050
+  question: What was the average minutes per trip for Curb Mobility trips, from June through July 2024?
+  means: avg_trip_duration_min (Average minutes from pickup to dropoff on completed trips between 1 and 180 minutes) | dates 2024-06-01 to 2024-07-31 | only vendor = Curb Mobility | one number
+  reviewed: false
+  note: ''
+
+- id: g070
+  question: Break down completed taxi trips in the second quarter of 2024 for each borough where trips started.
+  means: completed_trips (Number of completed trips) | dates 2024-04-01 to 2024-06-30 | one row per pickup_borough
+  reviewed: false
+  note: ''
+
+- id: g075
+  question: What was the revenue per mile by day of week (1 = Monday) in January 2024?
+  means: revenue_per_mile (Total revenue divided by total miles on completed trips with distance above 0) | dates 2024-01-01 to 2024-01-31 | one row per day_of_week
+  reviewed: false
+  note: ''
+
+- id: g087
+  question: Show revenue per mile for each borough where trips ended for Curb Mobility trips from June 10, 2024 through June 16, 2024, with the borough and the value.
+  means: revenue_per_mile (Total revenue divided by total miles on completed trips with distance above 0) | dates 2024-06-10 to 2024-06-16 | only vendor = Curb Mobility | one row per dropoff_borough
+  reviewed: false
+  note: ''
+
+- id: g093
+  question: Show total revenue per mile driven for each day of the week (as a number, 1 = Monday) where the rider paid in cash for the month of November 2024, with the day number and the value.
+  means: revenue_per_mile (Total revenue divided by total miles on completed trips with distance above 0) | dates 2024-11-01 to 2024-11-30 | only payment_type = Cash | one row per day_of_week
+  reviewed: false
+  note: ''
+
+- id: g102
+  question: List the 5 days with the highest revenue earned per trip mile across all of 2024, highest first, with the date and the value.
+  means: revenue_per_mile (Total revenue divided by total miles on completed trips with distance above 0) | dates 2024-01-01 to 2024-12-31 | one row per day | top 5 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g103
+  question: Which 3 days had the highest mean ride time in minutes in the fourth quarter of 2024? Show the date and the value, ranked.
+  means: avg_trip_duration_min (Average minutes from pickup to dropoff on completed trips between 1 and 180 minutes) | dates 2024-10-01 to 2024-12-31 | one row per day | top 3 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g109
+  question: List the 2 days of the week (1 = Monday) with the highest average number of passengers per trip from July 29, 2024 through August 4, 2024, highest first, with the day number and the value.
+  means: avg_passengers (Average passengers per completed trip, where passenger count is reported) | dates 2024-07-29 to 2024-08-04 | one row per day_of_week | top 2 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g110
+  question: List the 2 days of the week (1 = Monday) with the highest revenue between 2024-08-07 and 2024-08-19 (inclusive), highest first, with the day number and the value.
+  means: total_revenue (Sum of total_amount (fare, tips, tolls, fees) on completed trips) | dates 2024-08-07 to 2024-08-19 | one row per day_of_week | top 2 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g116
+  question: List the 2 payment types with the highest average trip distance in miles on 2024-12-09, highest first, with the payment type name and the value.
+  means: avg_trip_distance_mi (Average trip distance in miles on completed trips) | date 2024-12-09 | one row per payment_type | top 2 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g119
+  question: Which 2 dropoff boroughs had the highest total revenue in Q2 2024? Show the borough and the value, ranked.
+  means: total_revenue (Sum of total_amount (fare, tips, tolls, fees) on completed trips) | dates 2024-04-01 to 2024-06-30 | one row per dropoff_borough | top 2 by value, highest first
+  reviewed: false
+  note: ''
+
+- id: g128
+  question: Give me the mean trip length in miles per day in May 2024. Include the date.
+  means: avg_trip_distance_mi (Average trip distance in miles on completed trips) | dates 2024-05-01 to 2024-05-31 | one row per day
+  reviewed: false
+  note: ''
+
+- id: g132
+  question: Show tip rate per week (weeks start Monday) from February 26, 2024 to March 17, 2024, with the week start date and the value.
+  means: tip_rate (Tips divided by base fare on completed credit-card trips (cash tips are not recorded)) | dates 2024-02-26 to 2024-03-17 | one row per week
+  reviewed: false
+  note: ''
+
+- id: g134
+  question: Give me the mean passenger count per month from June through August 2024. Include the month start date (first day of the month).
+  means: avg_passengers (Average passengers per completed trip, where passenger count is reported) | dates 2024-06-01 to 2024-08-31 | one row per month
+  reviewed: false
+  note: ''
+
+- id: g135
+  question: Show finished rides per week (weeks start Monday) from September 23, 2024 to October 27, 2024, with the week start date and the value.
+  means: completed_trips (Number of completed trips) | dates 2024-09-23 to 2024-10-27 | one row per week
+  reviewed: false
+  note: ''
