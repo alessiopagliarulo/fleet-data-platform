@@ -177,25 +177,24 @@ def main() -> int:
     if not questions:
         print("No questions match the filters.", file=sys.stderr)
         return 1
+    model = get_settings().agent_model
     if args.rescore:
         records = rescore(questions, RESULTS / "agent_eval_questions.jsonl")
-        modes = sorted({r["mode"] for r in records})
-        print(json.dumps(block(records, modes, get_settings().agent_model), indent=2))
-        return 0
-    if problem := preflight():
-        print(problem, file=sys.stderr)
-        return 1
-
-    modes = ["baseline", "semantic"] if args.mode == "both" else [args.mode]
-    model = get_settings().agent_model
-    records = [r for m in modes for r in run_mode(questions, m)]
+        modes = [m for m in ("baseline", "semantic") if any(r["mode"] == m for r in records)]
+    else:
+        if problem := preflight():
+            print(problem, file=sys.stderr)
+            return 1
+        modes = ["baseline", "semantic"] if args.mode == "both" else [args.mode]
+        records = [r for m in modes for r in run_mode(questions, m)]
 
     reviewed = [r for r in records if r["reviewed"]]
     numbers = {
         "model": model,
-        "questions_run": len(questions),
+        "questions_run": len({r["id"] for r in records}),
+        "rescored": args.rescore,
         "split": args.split or "all",
-        "questions_reviewed": sum(q["reviewed"] for q in questions),
+        "questions_reviewed": len({r["id"] for r in reviewed}),
         "gold_sql_errors": sorted({r["id"] for r in records if r["gold_error"]}),
         "headline_reviewed_only": block(reviewed, modes, model) if reviewed else None,
         "draft_all_rows": block(records, modes, model),

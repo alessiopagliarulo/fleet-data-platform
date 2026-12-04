@@ -14,7 +14,7 @@ def test_shape():
     assert len(QUESTIONS) == 60
     assert len({q["id"] for q in QUESTIONS}) == 60
     assert sum(q["answer_type"] == "refuse" for q in QUESTIONS) == 5
-    assert all(q["reviewed"] is False for q in QUESTIONS)  # only Alessio flips this
+    assert all(isinstance(q["reviewed"], bool) for q in QUESTIONS)  # only Alessio flips this to true
     assert {q["difficulty"] for q in QUESTIONS} <= {"easy", "medium", "hard"}
     assert {q["answer_type"] for q in QUESTIONS} <= {"scalar", "table", "refuse"}
 
