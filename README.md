@@ -4,6 +4,8 @@ Airflow ELT and CDC into a SQL Server star schema, Trino federated queries over 
 a FastAPI metrics API and an LLM agent that answers fleet metric questions with checked, read-only SQL.
 Built on NYC TLC 2024 Yellow Taxi trips as a stand-in for ride-hail fleet data.
 
+![Architecture: TLC Parquet and a live trip simulator feed Airflow 3 pipelines (backfill, CDC, SCD2, Spark, data quality) into a SQL Server star schema, served by a semantic layer, FastAPI with Redis and an LLM SQL agent, next to the demo UI and headline results](docs/architecture.png)
+
 ```
 TLC Parquet -> MinIO lake (raw/) --Trino (hive)--+
                    |                             +-- Trino federated reconciliation
