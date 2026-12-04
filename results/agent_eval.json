@@ -1,86 +1,950 @@
 {
-  "generated_at": "2026-12-04T00:13:41+00:00",
-  "git_sha": "02afa95ad1b1a4e30c8888d0de9aff26c43b9dae",
-  "baseline": "schema-only prompt: tools describe_table and run_sql, no semantic layer",
-  "numbers": {
+  "generated_at": "2026-12-04T15:21:07+00:00",
+  "git_sha": "d8deaf0ca4a01dc00270145a7dbfca0dca369985",
+  "rescored": false,
+  "free_form_split": "test",
+  "models": [
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5"
+  ],
+  "modes": {
+    "baseline": "schema-only prompt: tools describe_table and run_sql, no semantic layer",
+    "baseline_defs": "baseline plus the metrics.yaml definitions pasted into the prompt (ablation)",
+    "semantic": "baseline plus the semantic layer tools list_metrics and query_metric"
+  },
+  "primary_comparison": {
+    "set": "free_form",
     "model": "claude-sonnet-5-5",
-    "questions_run": 29,
-    "rescored": true,
-    "split": "test",
-    "questions_reviewed": 29,
-    "gold_sql_errors": [],
-    "headline_reviewed_only": {
-      "baseline": {
-        "n": 29,
-        "accuracy": 0.8620689655172413,
-        "ci95": [
-          0.7241379310344828,
-          0.9655172413793104
-        ],
-        "accuracy_strict": 0.8620689655172413,
-        "mean_latency_ms": 4528.379310344828,
-        "input_tokens": 178499,
-        "output_tokens": 16229,
-        "cost_usd_per_100_questions": null
-      },
-      "semantic": {
-        "n": 29,
-        "accuracy": 0.9655172413793104,
-        "ci95": [
-          0.896551724137931,
-          1.0
-        ],
-        "accuracy_strict": 0.896551724137931,
-        "mean_latency_ms": 4886.206896551724,
-        "input_tokens": 336366,
-        "output_tokens": 16818,
-        "cost_usd_per_100_questions": null
-      },
-      "paired_diff": {
-        "n": 29,
-        "semantic_minus_baseline": 0.10344827586206896,
-        "ci95": [
-          0.0,
-          0.20689655172413793
-        ]
+    "comparison": "semantic vs baseline",
+    "rule": "win only if the 95% CI excludes 0 and McNemar p < 0.05, under lenient and strict scoring"
+  },
+  "scoring": "lenient: the agent's last query returns the gold rows, extra columns allowed; strict: exact columns too. Accuracy CI: Wilson. Paired differences: Newcombe hybrid score CI and exact McNemar test on the same questions. API/network failures are retried once, then excluded and counted. Default sampling (the SDK rejects temperature), one run per question.",
+  "latency_note": "8 concurrent workers share the warehouse and the API rate limit; latency includes SDK retry waits, so read it as relative between setups, not as single-user latency",
+  "prices_usd_per_mtok": {
+    "claude-sonnet-5-5": [
+      2.0,
+      10.0
+    ],
+    "claude-haiku-5-5": [
+      0.1,
+      0.5
+    ]
+  },
+  "price_source": "https://platform.claude.com/docs/en/about-claude/pricing (read 2026-12-04)",
+  "bias_note": "Both sets score against the semantic layer's metric definitions. Some are implicit in the wording (tip rate on card trips only, trip duration 1-180 min, revenue per mile on trips with distance > 0), so the plain baseline cannot know them: 3 of the 29 free-form test questions and about a third of the generated ones depend on them. baseline_defs gets the same definitions as text, so semantic vs baseline_defs measures what the query_metric tool adds beyond knowing the definitions. The generated set also maps one-to-one onto query_metric requests, which favors the semantic setup, and its questions come from a few templates, so they are not independent: read it per metric and shape.",
+  "sets": {
+    "free_form": {
+      "what": "hand-written questions, gold SQL reviewed by Alessio; only reviewed rows are scored",
+      "questions": 29,
+      "gold_sql_errors": [],
+      "results": {
+        "claude-sonnet-5-5": {
+          "baseline": {
+            "n": 29,
+            "passed": 26,
+            "accuracy": 0.896551724137931,
+            "ci95": [
+              0.736149189092262,
+              0.9641851086493229
+            ],
+            "passed_strict": 26,
+            "accuracy_strict": 0.896551724137931,
+            "ci95_strict": [
+              0.736149189092262,
+              0.9641851086493229
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4540,
+            "p90_latency_ms": 5760,
+            "mean_latency_ms": 4356.0344827586205,
+            "input_tokens_per_question": 6015.793103448276,
+            "output_tokens_per_question": 531.2758620689655,
+            "cost_usd_per_100_questions": 1.7344344827586209
+          },
+          "baseline_defs": {
+            "n": 29,
+            "passed": 29,
+            "accuracy": 1.0,
+            "ci95": [
+              0.8830302015002593,
+              1.0
+            ],
+            "passed_strict": 29,
+            "accuracy_strict": 1.0,
+            "ci95_strict": [
+              0.8830302015002593,
+              1.0
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 3717,
+            "p90_latency_ms": 5752,
+            "mean_latency_ms": 4091.5172413793102,
+            "input_tokens_per_question": 7839.241379310345,
+            "output_tokens_per_question": 518.6551724137931,
+            "cost_usd_per_100_questions": 2.086503448275862
+          },
+          "semantic": {
+            "n": 29,
+            "passed": 28,
+            "accuracy": 0.9655172413793104,
+            "ci95": [
+              0.8282447812067973,
+              0.9938867857072374
+            ],
+            "passed_strict": 27,
+            "accuracy_strict": 0.9310344827586207,
+            "ci95_strict": [
+              0.7803541984972431,
+              0.9808787338305667
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4655,
+            "p90_latency_ms": 7196,
+            "mean_latency_ms": 5053.9655172413795,
+            "input_tokens_per_question": 11408.793103448275,
+            "output_tokens_per_question": 579.0689655172414,
+            "cost_usd_per_100_questions": 2.860827586206897
+          },
+          "semantic_vs_baseline": {
+            "lenient": {
+              "n": 29,
+              "semantic_minus_baseline": 0.06896551724137934,
+              "ci95": [
+                -0.0879101800559548,
+                0.233641078794999
+              ],
+              "only_baseline_right": 1,
+              "only_semantic_right": 3,
+              "mcnemar_p": 0.625,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "semantic_minus_baseline": 0.03448275862068961,
+              "ci95": [
+                -0.13628943638500884,
+                0.2067956290191735
+              ],
+              "only_baseline_right": 2,
+              "only_semantic_right": 3,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "significant": false
+          },
+          "semantic_vs_baseline_defs": {
+            "lenient": {
+              "n": 29,
+              "semantic_minus_baseline_defs": -0.03448275862068961,
+              "ci95": [
+                -0.17175521879320266,
+                0.08587821847090825
+              ],
+              "only_baseline_defs_right": 1,
+              "only_semantic_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "semantic_minus_baseline_defs": -0.06896551724137934,
+              "ci95": [
+                -0.21964580150275692,
+                0.05818157523813086
+              ],
+              "only_baseline_defs_right": 2,
+              "only_semantic_right": 0,
+              "mcnemar_p": 0.5,
+              "significant": false
+            },
+            "significant": false
+          },
+          "baseline_defs_vs_baseline": {
+            "lenient": {
+              "n": 29,
+              "baseline_defs_minus_baseline": 0.10344827586206895,
+              "ci95": [
+                -0.0316672615921251,
+                0.263850810907738
+              ],
+              "only_baseline_right": 0,
+              "only_baseline_defs_right": 3,
+              "mcnemar_p": 0.25,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "baseline_defs_minus_baseline": 0.10344827586206895,
+              "ci95": [
+                -0.0316672615921251,
+                0.263850810907738
+              ],
+              "only_baseline_right": 0,
+              "only_baseline_defs_right": 3,
+              "mcnemar_p": 0.25,
+              "significant": false
+            },
+            "significant": false
+          }
+        },
+        "claude-haiku-5-5": {
+          "baseline": {
+            "n": 29,
+            "passed": 25,
+            "accuracy": 0.8620689655172413,
+            "ci95": [
+              0.6944100627964798,
+              0.9450256003588804
+            ],
+            "passed_strict": 24,
+            "accuracy_strict": 0.8275862068965517,
+            "ci95_strict": [
+              0.6545156010980476,
+              0.9240214274710877
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4979,
+            "p90_latency_ms": 8655,
+            "mean_latency_ms": 5180.586206896552,
+            "input_tokens_per_question": 7824.482758620689,
+            "output_tokens_per_question": 1008.6551724137931,
+            "cost_usd_per_100_questions": 0.12867758620689657
+          },
+          "baseline_defs": {
+            "n": 29,
+            "passed": 29,
+            "accuracy": 1.0,
+            "ci95": [
+              0.8830302015002593,
+              1.0
+            ],
+            "passed_strict": 29,
+            "accuracy_strict": 1.0,
+            "ci95_strict": [
+              0.8830302015002593,
+              1.0
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 3782,
+            "p90_latency_ms": 5570,
+            "mean_latency_ms": 3897.6206896551726,
+            "input_tokens_per_question": 7961.6551724137935,
+            "output_tokens_per_question": 807.8620689655172,
+            "cost_usd_per_100_questions": 0.1200096551724138
+          },
+          "semantic": {
+            "n": 29,
+            "passed": 28,
+            "accuracy": 0.9655172413793104,
+            "ci95": [
+              0.8282447812067973,
+              0.9938867857072374
+            ],
+            "passed_strict": 21,
+            "accuracy_strict": 0.7241379310344828,
+            "ci95_strict": [
+              0.5428286758313405,
+              0.8530124489791204
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 3702,
+            "p90_latency_ms": 6389,
+            "mean_latency_ms": 4046.8275862068967,
+            "input_tokens_per_question": 11444.48275862069,
+            "output_tokens_per_question": 750.9655172413793,
+            "cost_usd_per_100_questions": 0.15199310344827585
+          },
+          "semantic_vs_baseline": {
+            "lenient": {
+              "n": 29,
+              "semantic_minus_baseline": 0.10344827586206906,
+              "ci95": [
+                -0.018884070765660774,
+                0.2597171366540856
+              ],
+              "only_baseline_right": 0,
+              "only_semantic_right": 3,
+              "mcnemar_p": 0.25,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "semantic_minus_baseline": -0.10344827586206895,
+              "ci95": [
+                -0.27836922440028955,
+                0.07486530407966802
+              ],
+              "only_baseline_right": 5,
+              "only_semantic_right": 2,
+              "mcnemar_p": 0.453125,
+              "significant": false
+            },
+            "significant": false
+          },
+          "semantic_vs_baseline_defs": {
+            "lenient": {
+              "n": 29,
+              "semantic_minus_baseline_defs": -0.03448275862068961,
+              "ci95": [
+                -0.17175521879320266,
+                0.08587821847090825
+              ],
+              "only_baseline_defs_right": 1,
+              "only_semantic_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "semantic_minus_baseline_defs": -0.27586206896551724,
+              "ci95": [
+                -0.45717132416865947,
+                -0.10182019142872248
+              ],
+              "only_baseline_defs_right": 8,
+              "only_semantic_right": 0,
+              "mcnemar_p": 0.0078125,
+              "significant": true
+            },
+            "significant": false
+          },
+          "baseline_defs_vs_baseline": {
+            "lenient": {
+              "n": 29,
+              "baseline_defs_minus_baseline": 0.13793103448275867,
+              "ci95": [
+                -0.005469582759005581,
+                0.30558993720352023
+              ],
+              "only_baseline_right": 0,
+              "only_baseline_defs_right": 4,
+              "mcnemar_p": 0.125,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "baseline_defs_minus_baseline": 0.1724137931034483,
+              "ci95": [
+                0.020816677272277734,
+                0.34548439890195237
+              ],
+              "only_baseline_right": 0,
+              "only_baseline_defs_right": 5,
+              "mcnemar_p": 0.0625,
+              "significant": false
+            },
+            "significant": false
+          }
+        },
+        "claude-haiku-5-5_vs_claude-sonnet-5-5": {
+          "baseline": {
+            "lenient": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.034482758620689724,
+              "ci95": [
+                -0.15034851113336595,
+                0.0655716626326117
+              ],
+              "only_claude-sonnet-5-5_right": 1,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.06896551724137934,
+              "ci95": [
+                -0.1997526278099141,
+                0.040602809414017435
+              ],
+              "only_claude-sonnet-5-5_right": 2,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 0.5,
+              "significant": false
+            },
+            "significant": false
+          },
+          "baseline_defs": {
+            "lenient": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": 0.0,
+              "ci95": [
+                -0.11696979849974065,
+                0.11696979849974065
+              ],
+              "only_claude-sonnet-5-5_right": 0,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": 0.0,
+              "ci95": [
+                -0.11696979849974065,
+                0.11696979849974065
+              ],
+              "only_claude-sonnet-5-5_right": 0,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "significant": false
+          },
+          "semantic": {
+            "lenient": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": 0.0,
+              "ci95": [
+                -0.108902915844586,
+                0.108902915844586
+              ],
+              "only_claude-sonnet-5-5_right": 0,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 29,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.2068965517241379,
+              "ci95": [
+                -0.3723879803186594,
+                -0.05794228231461307
+              ],
+              "only_claude-sonnet-5-5_right": 6,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 0.03125,
+              "significant": true
+            },
+            "significant": false
+          }
+        }
       }
     },
-    "draft_all_rows": {
-      "baseline": {
-        "n": 29,
-        "accuracy": 0.8620689655172413,
-        "ci95": [
-          0.7241379310344828,
-          0.9655172413793104
-        ],
-        "accuracy_strict": 0.8620689655172413,
-        "mean_latency_ms": 4528.379310344828,
-        "input_tokens": 178499,
-        "output_tokens": 16229,
-        "cost_usd_per_100_questions": null
+    "generated": {
+      "what": "questions generated from semantic/metrics.yaml; gold SQL from the semantic compiler",
+      "questions": 150,
+      "audit": {
+        "sampled": 20,
+        "reviewed_ok": 0,
+        "file": "eval/generated_audit.yaml"
       },
-      "semantic": {
-        "n": 29,
-        "accuracy": 0.9655172413793104,
-        "ci95": [
-          0.896551724137931,
-          1.0
-        ],
-        "accuracy_strict": 0.896551724137931,
-        "mean_latency_ms": 4886.206896551724,
-        "input_tokens": 336366,
-        "output_tokens": 16818,
-        "cost_usd_per_100_questions": null
+      "gold_sql_errors": [],
+      "results": {
+        "claude-sonnet-5-5": {
+          "baseline": {
+            "n": 150,
+            "passed": 87,
+            "accuracy": 0.58,
+            "ci95": [
+              0.49998480543102514,
+              0.6560199554700825
+            ],
+            "passed_strict": 87,
+            "accuracy_strict": 0.58,
+            "ci95_strict": [
+              0.49998480543102514,
+              0.6560199554700825
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4978.0,
+            "p90_latency_ms": 7758,
+            "mean_latency_ms": 5301.873333333333,
+            "input_tokens_per_question": 6821.613333333334,
+            "output_tokens_per_question": 668.1533333333333,
+            "cost_usd_per_100_questions": 2.032476
+          },
+          "baseline_defs": {
+            "n": 150,
+            "passed": 143,
+            "accuracy": 0.9533333333333334,
+            "ci95": [
+              0.9068135276008725,
+              0.9772134508387381
+            ],
+            "passed_strict": 143,
+            "accuracy_strict": 0.9533333333333334,
+            "ci95_strict": [
+              0.9068135276008725,
+              0.9772134508387381
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4902.5,
+            "p90_latency_ms": 7902,
+            "mean_latency_ms": 5261.913333333333,
+            "input_tokens_per_question": 8881.22,
+            "output_tokens_per_question": 699.6266666666667,
+            "cost_usd_per_100_questions": 2.4758706666666663
+          },
+          "semantic": {
+            "n": 150,
+            "passed": 148,
+            "accuracy": 0.9866666666666667,
+            "ci95": [
+              0.9526930912996325,
+              0.9963358708487731
+            ],
+            "passed_strict": 133,
+            "accuracy_strict": 0.8866666666666667,
+            "ci95_strict": [
+              0.825997250162395,
+              0.928025760859626
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 5540.5,
+            "p90_latency_ms": 8178,
+            "mean_latency_ms": 5891.953333333333,
+            "input_tokens_per_question": 12683.913333333334,
+            "output_tokens_per_question": 708.0,
+            "cost_usd_per_100_questions": 3.244782666666667
+          },
+          "semantic_vs_baseline": {
+            "lenient": {
+              "n": 150,
+              "semantic_minus_baseline": 0.40666666666666673,
+              "ci95": [
+                0.3277514269251385,
+                0.4859417794899956
+              ],
+              "only_baseline_right": 0,
+              "only_semantic_right": 61,
+              "mcnemar_p": 8.673617379884035e-19,
+              "significant": true
+            },
+            "strict": {
+              "n": 150,
+              "semantic_minus_baseline": 0.30666666666666675,
+              "ci95": [
+                0.2091226378877996,
+                0.39695780275980075
+              ],
+              "only_baseline_right": 10,
+              "only_semantic_right": 56,
+              "mcnemar_p": 6.901424055611068e-09,
+              "significant": true
+            },
+            "significant": true
+          },
+          "semantic_vs_baseline_defs": {
+            "lenient": {
+              "n": 150,
+              "semantic_minus_baseline_defs": 0.033333333333333326,
+              "ci95": [
+                0.003804846692779383,
+                0.07558154970868002
+              ],
+              "only_baseline_defs_right": 0,
+              "only_semantic_right": 5,
+              "mcnemar_p": 0.0625,
+              "significant": false
+            },
+            "strict": {
+              "n": 150,
+              "semantic_minus_baseline_defs": -0.06666666666666665,
+              "ci95": [
+                -0.1267791737810131,
+                -0.011639169512269128
+              ],
+              "only_baseline_defs_right": 14,
+              "only_semantic_right": 4,
+              "mcnemar_p": 0.0308837890625,
+              "significant": true
+            },
+            "significant": false
+          },
+          "baseline_defs_vs_baseline": {
+            "lenient": {
+              "n": 150,
+              "baseline_defs_minus_baseline": 0.3733333333333334,
+              "ci95": [
+                0.29235721159574013,
+                0.4522245522355771
+              ],
+              "only_baseline_right": 1,
+              "only_baseline_defs_right": 57,
+              "mcnemar_p": 4.0939474033052647e-16,
+              "significant": true
+            },
+            "strict": {
+              "n": 150,
+              "baseline_defs_minus_baseline": 0.3733333333333334,
+              "ci95": [
+                0.29235721159574013,
+                0.4522245522355771
+              ],
+              "only_baseline_right": 1,
+              "only_baseline_defs_right": 57,
+              "mcnemar_p": 4.0939474033052647e-16,
+              "significant": true
+            },
+            "significant": true
+          }
+        },
+        "claude-haiku-5-5": {
+          "baseline": {
+            "n": 150,
+            "passed": 84,
+            "accuracy": 0.56,
+            "ci95": [
+              0.4800485326362731,
+              0.6369550380395579
+            ],
+            "passed_strict": 79,
+            "accuracy_strict": 0.5266666666666666,
+            "ci95_strict": [
+              0.44710055355423833,
+              0.6049010334127976
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 5620.5,
+            "p90_latency_ms": 8385,
+            "mean_latency_ms": 5988.466666666666,
+            "input_tokens_per_question": 8736.853333333333,
+            "output_tokens_per_question": 1219.4133333333334,
+            "cost_usd_per_100_questions": 0.14833919999999998
+          },
+          "baseline_defs": {
+            "n": 150,
+            "passed": 144,
+            "accuracy": 0.96,
+            "ci95": [
+              0.915486535783444,
+              0.9815408393979256
+            ],
+            "passed_strict": 141,
+            "accuracy_strict": 0.94,
+            "ci95_strict": [
+              0.8899102291652979,
+              0.9681159557907947
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 5040.0,
+            "p90_latency_ms": 7855,
+            "mean_latency_ms": 5457.38,
+            "input_tokens_per_question": 10050.673333333334,
+            "output_tokens_per_question": 1142.6,
+            "cost_usd_per_100_questions": 0.15763673333333333
+          },
+          "semantic": {
+            "n": 150,
+            "passed": 142,
+            "accuracy": 0.9466666666666667,
+            "ci95": [
+              0.8982961216180454,
+              0.9727304600798061
+            ],
+            "passed_strict": 122,
+            "accuracy_strict": 0.8133333333333334,
+            "ci95_strict": [
+              0.7434428016958636,
+              0.8675758451668085
+            ],
+            "infra_errors_excluded": 0,
+            "median_latency_ms": 4433.5,
+            "p90_latency_ms": 7331,
+            "mean_latency_ms": 4948.986666666667,
+            "input_tokens_per_question": 13202.746666666666,
+            "output_tokens_per_question": 962.24,
+            "cost_usd_per_100_questions": 0.1801394666666667
+          },
+          "semantic_vs_baseline": {
+            "lenient": {
+              "n": 150,
+              "semantic_minus_baseline": 0.3866666666666666,
+              "ci95": [
+                0.30749415771133404,
+                0.46383895879306014
+              ],
+              "only_baseline_right": 0,
+              "only_semantic_right": 58,
+              "mcnemar_p": 6.938893903907228e-18,
+              "significant": true
+            },
+            "strict": {
+              "n": 150,
+              "semantic_minus_baseline": 0.28666666666666674,
+              "ci95": [
+                0.18868065229671618,
+                0.37702583650407545
+              ],
+              "only_baseline_right": 11,
+              "only_semantic_right": 54,
+              "mcnemar_p": 6.027539034309404e-08,
+              "significant": true
+            },
+            "significant": true
+          },
+          "semantic_vs_baseline_defs": {
+            "lenient": {
+              "n": 150,
+              "semantic_minus_baseline_defs": -0.013333333333333308,
+              "ci95": [
+                -0.057584203447748,
+                0.028130256353585563
+              ],
+              "only_baseline_defs_right": 5,
+              "only_semantic_right": 3,
+              "mcnemar_p": 0.7265625,
+              "significant": false
+            },
+            "strict": {
+              "n": 150,
+              "semantic_minus_baseline_defs": -0.1266666666666666,
+              "ci95": [
+                -0.19750667191031146,
+                -0.059265041252387934
+              ],
+              "only_baseline_defs_right": 24,
+              "only_semantic_right": 5,
+              "mcnemar_p": 0.0005461126565933228,
+              "significant": true
+            },
+            "significant": false
+          },
+          "baseline_defs_vs_baseline": {
+            "lenient": {
+              "n": 150,
+              "baseline_defs_minus_baseline": 0.3999999999999999,
+              "ci95": [
+                0.3204648465663256,
+                0.47786557523457435
+              ],
+              "only_baseline_right": 0,
+              "only_baseline_defs_right": 60,
+              "mcnemar_p": 1.734723475976807e-18,
+              "significant": true
+            },
+            "strict": {
+              "n": 150,
+              "baseline_defs_minus_baseline": 0.41333333333333333,
+              "ci95": [
+                0.3297775547403378,
+                0.49194927829091395
+              ],
+              "only_baseline_right": 1,
+              "only_baseline_defs_right": 63,
+              "mcnemar_p": 7.047314121155779e-18,
+              "significant": true
+            },
+            "significant": true
+          }
+        },
+        "claude-haiku-5-5_vs_claude-sonnet-5-5": {
+          "baseline": {
+            "lenient": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.019999999999999907,
+              "ci95": [
+                -0.04239416925063868,
+                0.0024003865939408904
+              ],
+              "only_claude-sonnet-5-5_right": 3,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 0.25,
+              "significant": false
+            },
+            "strict": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.053333333333333344,
+              "ci95": [
+                -0.08870318799090621,
+                -0.01748794869708422
+              ],
+              "only_claude-sonnet-5-5_right": 8,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 0.0078125,
+              "significant": true
+            },
+            "significant": false
+          },
+          "baseline_defs": {
+            "lenient": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": 0.006666666666666599,
+              "ci95": [
+                -0.017629128717236795,
+                0.03457849892832923
+              ],
+              "only_claude-sonnet-5-5_right": 0,
+              "only_claude-haiku-5-5_right": 1,
+              "mcnemar_p": 1.0,
+              "significant": false
+            },
+            "strict": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.01333333333333342,
+              "ci95": [
+                -0.049425313603241434,
+                0.018477550994505897
+              ],
+              "only_claude-sonnet-5-5_right": 3,
+              "only_claude-haiku-5-5_right": 1,
+              "mcnemar_p": 0.625,
+              "significant": false
+            },
+            "significant": false
+          },
+          "semantic": {
+            "lenient": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.040000000000000036,
+              "ci95": [
+                -0.0844418389153461,
+                -0.00891657157241419
+              ],
+              "only_claude-sonnet-5-5_right": 6,
+              "only_claude-haiku-5-5_right": 0,
+              "mcnemar_p": 0.03125,
+              "significant": true
+            },
+            "strict": {
+              "n": 150,
+              "claude-haiku-5-5_minus_claude-sonnet-5-5": -0.07333333333333336,
+              "ci95": [
+                -0.13273880952226405,
+                -0.01736722933163906
+              ],
+              "only_claude-sonnet-5-5_right": 15,
+              "only_claude-haiku-5-5_right": 4,
+              "mcnemar_p": 0.0192108154296875,
+              "significant": true
+            },
+            "significant": true
+          }
+        }
       },
-      "paired_diff": {
-        "n": 29,
-        "semantic_minus_baseline": 0.10344827586206896,
-        "ci95": [
-          0.0,
-          0.20689655172413793
-        ]
+      "by_metric": {
+        "avg_fare": {
+          "claude-sonnet-5-5 baseline": "12/12",
+          "claude-sonnet-5-5 baseline_defs": "12/12",
+          "claude-sonnet-5-5 semantic": "12/12",
+          "claude-haiku-5-5 baseline": "12/12",
+          "claude-haiku-5-5 baseline_defs": "12/12",
+          "claude-haiku-5-5 semantic": "12/12"
+        },
+        "avg_passengers": {
+          "claude-sonnet-5-5 baseline": "20/20",
+          "claude-sonnet-5-5 baseline_defs": "20/20",
+          "claude-sonnet-5-5 semantic": "20/20",
+          "claude-haiku-5-5 baseline": "19/20",
+          "claude-haiku-5-5 baseline_defs": "20/20",
+          "claude-haiku-5-5 semantic": "20/20"
+        },
+        "avg_trip_distance_mi": {
+          "claude-sonnet-5-5 baseline": "18/19",
+          "claude-sonnet-5-5 baseline_defs": "18/19",
+          "claude-sonnet-5-5 semantic": "19/19",
+          "claude-haiku-5-5 baseline": "16/19",
+          "claude-haiku-5-5 baseline_defs": "18/19",
+          "claude-haiku-5-5 semantic": "19/19"
+        },
+        "avg_trip_duration_min": {
+          "claude-sonnet-5-5 baseline": "0/21",
+          "claude-sonnet-5-5 baseline_defs": "20/21",
+          "claude-sonnet-5-5 semantic": "21/21",
+          "claude-haiku-5-5 baseline": "0/21",
+          "claude-haiku-5-5 baseline_defs": "20/21",
+          "claude-haiku-5-5 semantic": "21/21"
+        },
+        "completed_trips": {
+          "claude-sonnet-5-5 baseline": "26/26",
+          "claude-sonnet-5-5 baseline_defs": "26/26",
+          "claude-sonnet-5-5 semantic": "26/26",
+          "claude-haiku-5-5 baseline": "26/26",
+          "claude-haiku-5-5 baseline_defs": "26/26",
+          "claude-haiku-5-5 semantic": "26/26"
+        },
+        "revenue_per_mile": {
+          "claude-sonnet-5-5 baseline": "0/23",
+          "claude-sonnet-5-5 baseline_defs": "23/23",
+          "claude-sonnet-5-5 semantic": "23/23",
+          "claude-haiku-5-5 baseline": "0/23",
+          "claude-haiku-5-5 baseline_defs": "23/23",
+          "claude-haiku-5-5 semantic": "23/23"
+        },
+        "tip_rate": {
+          "claude-sonnet-5-5 baseline": "0/17",
+          "claude-sonnet-5-5 baseline_defs": "14/17",
+          "claude-sonnet-5-5 semantic": "15/17",
+          "claude-haiku-5-5 baseline": "0/17",
+          "claude-haiku-5-5 baseline_defs": "14/17",
+          "claude-haiku-5-5 semantic": "9/17"
+        },
+        "total_revenue": {
+          "claude-sonnet-5-5 baseline": "11/12",
+          "claude-sonnet-5-5 baseline_defs": "10/12",
+          "claude-sonnet-5-5 semantic": "12/12",
+          "claude-haiku-5-5 baseline": "11/12",
+          "claude-haiku-5-5 baseline_defs": "11/12",
+          "claude-haiku-5-5 semantic": "12/12"
+        }
+      },
+      "by_shape": {
+        "grain": {
+          "claude-sonnet-5-5 baseline": "7/15",
+          "claude-sonnet-5-5 baseline_defs": "15/15",
+          "claude-sonnet-5-5 semantic": "15/15",
+          "claude-haiku-5-5 baseline": "7/15",
+          "claude-haiku-5-5 baseline_defs": "15/15",
+          "claude-haiku-5-5 semantic": "13/15"
+        },
+        "grain_filter": {
+          "claude-sonnet-5-5 baseline": "7/10",
+          "claude-sonnet-5-5 baseline_defs": "9/10",
+          "claude-sonnet-5-5 semantic": "10/10",
+          "claude-haiku-5-5 baseline": "7/10",
+          "claude-haiku-5-5 baseline_defs": "9/10",
+          "claude-haiku-5-5 semantic": "10/10"
+        },
+        "group": {
+          "claude-sonnet-5-5 baseline": "11/25",
+          "claude-sonnet-5-5 baseline_defs": "21/25",
+          "claude-sonnet-5-5 semantic": "24/25",
+          "claude-haiku-5-5 baseline": "10/25",
+          "claude-haiku-5-5 baseline_defs": "21/25",
+          "claude-haiku-5-5 semantic": "22/25"
+        },
+        "group_filter": {
+          "claude-sonnet-5-5 baseline": "8/15",
+          "claude-sonnet-5-5 baseline_defs": "15/15",
+          "claude-sonnet-5-5 semantic": "15/15",
+          "claude-haiku-5-5 baseline": "7/15",
+          "claude-haiku-5-5 baseline_defs": "15/15",
+          "claude-haiku-5-5 semantic": "15/15"
+        },
+        "scalar": {
+          "claude-sonnet-5-5 baseline": "17/25",
+          "claude-sonnet-5-5 baseline_defs": "25/25",
+          "claude-sonnet-5-5 semantic": "25/25",
+          "claude-haiku-5-5 baseline": "17/25",
+          "claude-haiku-5-5 baseline_defs": "25/25",
+          "claude-haiku-5-5 semantic": "25/25"
+        },
+        "scalar_2filters": {
+          "claude-sonnet-5-5 baseline": "5/10",
+          "claude-sonnet-5-5 baseline_defs": "9/10",
+          "claude-sonnet-5-5 semantic": "9/10",
+          "claude-haiku-5-5 baseline": "5/10",
+          "claude-haiku-5-5 baseline_defs": "9/10",
+          "claude-haiku-5-5 semantic": "9/10"
+        },
+        "scalar_filter": {
+          "claude-sonnet-5-5 baseline": "15/25",
+          "claude-sonnet-5-5 baseline_defs": "24/25",
+          "claude-sonnet-5-5 semantic": "25/25",
+          "claude-haiku-5-5 baseline": "15/25",
+          "claude-haiku-5-5 baseline_defs": "25/25",
+          "claude-haiku-5-5 semantic": "23/25"
+        },
+        "topn": {
+          "claude-sonnet-5-5 baseline": "17/25",
+          "claude-sonnet-5-5 baseline_defs": "25/25",
+          "claude-sonnet-5-5 semantic": "25/25",
+          "claude-haiku-5-5 baseline": "16/25",
+          "claude-haiku-5-5 baseline_defs": "25/25",
+          "claude-haiku-5-5 semantic": "25/25"
+        }
       }
-    },
-    "cost_note": "price for claude-sonnet-5-5 not confirmed; cost is null"
+    }
   }
 }
