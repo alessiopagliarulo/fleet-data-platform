@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-12-04T00:13:41+00:00",
+  "git_sha": "02afa95ad1b1a4e30c8888d0de9aff26c43b9dae",
+  "baseline": "schema-only prompt: tools describe_table and run_sql, no semantic layer",
+  "numbers": {
+    "model": "claude-sonnet-5-5",
+    "questions_run": 29,
+    "rescored": true,
+    "split": "test",
+    "questions_reviewed": 29,
+    "gold_sql_errors": [],
+    "headline_reviewed_only": {
+      "baseline": {
+        "n": 29,
+        "accuracy": 0.8620689655172413,
+        "ci95": [
+          0.7241379310344828,
+          0.9655172413793104
+        ],
+        "accuracy_strict": 0.8620689655172413,
+        "mean_latency_ms": 4528.379310344828,
+        "input_tokens": 178499,
+        "output_tokens": 16229,
+        "cost_usd_per_100_questions": null
+      },
+      "semantic": {
+        "n": 29,
+        "accuracy": 0.9655172413793104,
+        "ci95": [
+          0.896551724137931,
+          1.0
+        ],
+        "accuracy_strict": 0.896551724137931,
+        "mean_latency_ms": 4886.206896551724,
+        "input_tokens": 336366,
+        "output_tokens": 16818,
+        "cost_usd_per_100_questions": null
+      },
+      "paired_diff": {
+        "n": 29,
+        "semantic_minus_baseline": 0.10344827586206896,
+        "ci95": [
+          0.0,
+          0.20689655172413793
+        ]
+      }
+    },
+    "draft_all_rows": {
+      "baseline": {
+        "n": 29,
+        "accuracy": 0.8620689655172413,
+        "ci95": [
+          0.7241379310344828,
+          0.9655172413793104
+        ],
+        "accuracy_strict": 0.8620689655172413,
+        "mean_latency_ms": 4528.379310344828,
+        "input_tokens": 178499,
+        "output_tokens": 16229,
+        "cost_usd_per_100_questions": null
+      },
+      "semantic": {
+        "n": 29,
+        "accuracy": 0.9655172413793104,
+        "ci95": [
+          0.896551724137931,
+          1.0
+        ],
+        "accuracy_strict": 0.896551724137931,
+        "mean_latency_ms": 4886.206896551724,
+        "input_tokens": 336366,
+        "output_tokens": 16818,
+        "cost_usd_per_100_questions": null
+      },
+      "paired_diff": {
+        "n": 29,
+        "semantic_minus_baseline": 0.10344827586206896,
+        "ci95": [
+          0.0,
+          0.20689655172413793
+        ]
+      }
+    },
+    "cost_note": "price for claude-sonnet-5-5 not confirmed; cost is null"
+  }
+}

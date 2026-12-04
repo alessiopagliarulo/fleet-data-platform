@@ -40,6 +40,9 @@ From `results/*.json`, written by `make bench` on one laptop (Apple Silicon, SQL
 | Data quality on a seeded bad batch | 3 of 3 defect types caught (duplicates, null pickups, negative fares) | no checks: the batch loads unnoticed |
 | Data quality on 2024-01 | 16 of 16 checks pass | - |
 | Spark (Scala) daily zone metrics, all of 2024 (12 months, one job) | 41,169,300 trips into 84,926 zone-day rows in 20.1 s end to end, totals equal the raw lake and the warehouse | the same aggregation as one Trino query over the raw lake: 1.45 s; over the warehouse: 20.9 s (on one laptop, Trino is faster at this size) |
+| LLM SQL agent (Claude Sonnet 5.5), 29 held-out questions with reviewed answers | **97% correct** (28/29, 95% CI 90-100%) with the semantic layer | schema-only prompt: 86% (25/29); the semantic layer costs 1.9x the input tokens |
 
-Agent execution accuracy (`results/agent_eval.json`) is not measured yet: it needs an Anthropic API key
-and reviewed gold answers in `eval/questions.yaml`.
+Agent eval method: 60 questions split once with a fixed seed into 31 dev (used to tune the prompt) and 29
+test (run once, never tuned on). A question passes when the rows of the agent's last executed query match
+the gold query's rows; extra columns are allowed (with exact columns: 90% vs 86%). Gold answers were
+reviewed by hand. `results/agent_eval.json`, from `scripts/eval_agent.py --split test`.

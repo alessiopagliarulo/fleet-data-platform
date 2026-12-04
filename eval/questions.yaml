@@ -45,7 +45,7 @@
   difficulty: easy
   tags:
   - revenue_per_mile
-  reviewed: false
+  reviewed: true
   split: test
 - id: q05
   question: What was the average trip distance in miles in January 2024?
@@ -69,7 +69,7 @@
   difficulty: easy
   tags:
   - avg_trip_duration_min
-  reviewed: false
+  reviewed: true
   split: test
 - id: q07
   question: What was the tip rate in January 2024?
@@ -81,7 +81,7 @@
   difficulty: medium
   tags:
   - tip_rate
-  reviewed: false
+  reviewed: true
   split: dev
 - id: q08
   question: What was the average number of passengers per trip in January 2024?
@@ -106,7 +106,7 @@
   tags:
   - cancellation_rate
   - ops
-  reviewed: false
+  reviewed: true
   split: dev
 - id: q10
   question: How many completed trips were there on January 15, 2024?
@@ -332,7 +332,7 @@
   tags:
   - cancellation_rate
   - ops
-  reviewed: false
+  reviewed: true
   split: dev
 - id: q26
   question: How many live simulated trips have been requested in total, cancelled or not?
@@ -566,7 +566,7 @@
   tags:
   - tip_rate
   - pickup_borough
-  reviewed: false
+  reviewed: true
   split: test
 - id: q40
   question: Show total revenue by pickup borough and vendor name in January 2024, ordered by borough and
