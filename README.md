@@ -48,7 +48,8 @@ Agent eval (`results/agent_eval.json`, from `make eval` at commit d8deaf0, one r
 re-run since). Two question sets, reported separately, on Claude Sonnet 5.5 and Claude Haiku 5.5, in
 three setups: schema-only baseline, `baseline_defs` (the baseline plus the metric definitions from
 `semantic/metrics.yaml` pasted into the prompt) and semantic (adds the `query_metric` tool). Every
-comparison below is between setups on the same model and the same questions. A question passes when the
+comparison below is between setups on the same model and the same questions, except the last bullet,
+which compares the two models within one setup. A question passes when the
 rows of the agent's last query match the gold rows (extra columns allowed; strict scoring with exact
 columns is in the JSON). Accuracy CIs are Wilson; paired differences use a Newcombe CI and an exact
 McNemar test, and count as a win only if both agree under both scorings. 8 concurrent workers.
@@ -78,7 +79,8 @@ What holds up:
   discordance.
 - Generated set: the schema-only baseline scores 56-58%; with the definitions (`baseline_defs`) or the
   semantic layer it scores 95-99% (semantic vs baseline on Sonnet +41 points, CI 33 to 49; on Haiku +39,
-  CI 31 to 46; p < 0.001 under both scorings). All of that gap is three metrics whose definitions the
+  CI 31 to 46; p < 0.001 under both scorings). Most of that gap (59 of the 61 questions on Sonnet, 53
+  of 58 on Haiku) is three metrics whose definitions the
   question wording leaves implicit (trip duration 1-180 min, revenue per mile on trips with distance > 0,
   tip rate on card trips only): the Sonnet baseline gets 0 of 61 of those and 87 of 89 of the rest.
 - The definitions, not the query tool, close that gap: semantic vs `baseline_defs` on Sonnet is +3.3
