@@ -216,6 +216,15 @@ def record_results(conn, results: list[CheckResult]) -> None:
     conn.commit()
 
 
+def month_checks(dw_conn, trino_conn, month: str) -> list[CheckResult]:
+    """Row-level checks on staging and dw.fact_trip, then lake-vs-warehouse reconciliations, for a month."""
+    results = evaluate_stats("staging.yellow_trips", month, collect_staging_stats(dw_conn, month_file(month)))
+    results += evaluate_stats("dw.fact_trip", month, collect_fact_stats(dw_conn, month))
+    results += check_reconciliation(month, *collect_reconciliation(trino_conn, month))
+    results += check_curated_reconciliation(month, *collect_curated_reconciliation(trino_conn, month))
+    return results
+
+
 def run_checks(dw_conn, trino_conn, months: list[str] | None = None, freshness_minutes: float | None = None):
     """Run every check, record each result, raise DataQualityError if any failed."""
     months = months or loaded_months(dw_conn)
@@ -223,12 +232,7 @@ def run_checks(dw_conn, trino_conn, months: list[str] | None = None, freshness_m
         raise DataQualityError("no loaded months found in staging")
     results: list[CheckResult] = []
     for month in months:
-        results += evaluate_stats(
-            "staging.yellow_trips", month, collect_staging_stats(dw_conn, month_file(month))
-        )
-        results += evaluate_stats("dw.fact_trip", month, collect_fact_stats(dw_conn, month))
-        results += check_reconciliation(month, *collect_reconciliation(trino_conn, month))
-        results += check_curated_reconciliation(month, *collect_curated_reconciliation(trino_conn, month))
+        results += month_checks(dw_conn, trino_conn, month)
     if freshness_minutes is not None:
         results.append(check_freshness("dw.fact_trip", collect_ops_age_minutes(dw_conn), freshness_minutes))
     record_results(dw_conn, results)
