@@ -5,7 +5,8 @@ Needs the stack up with the months loaded (`tlc_backfill`). `--months 2024-01` (
 1. the Spark job, end to end (REST submit, cluster start, read raw Parquet, aggregate, write curated);
 2. one Trino query computing the same table over lake.raw.yellow_trips;
 3. one Trino query computing the same table over the warehouse (dw.fact_trip, SCD2 zone keys).
-Then compares trips and revenue totals. Writes results/spark_bench.json.
+Then asserts the three agree exactly on rows, trips and revenue to the cent (exits nonzero otherwise).
+Writes results/spark_bench.json.
 Baseline: same daily zone aggregation as one Trino query over the raw lake.
 """
 
@@ -14,9 +15,10 @@ import re
 import sys
 import time
 from contextlib import closing
+from decimal import ROUND_HALF_EVEN, Decimal
 
 from fleet.db import trino_connect
-from fleet.pipelines import dq, spark_submit, tasks
+from fleet.pipelines import spark_submit, tasks
 from fleet.pipelines.results import write_results
 
 # Same columns as the Spark job: daily per zone metrics, rolling 7 row trips and a daily revenue rank.
@@ -90,18 +92,42 @@ def dw_sql(months: list[str]) -> str:
     )
 
 
+def cents(value) -> int:
+    """A zone-day revenue in whole cents. Every fare is in cents, so a double sum (Spark, raw lake) is off by
+    float error far below half a cent and rounds to the same integer as the warehouse's DECIMAL(10,2) sum."""
+    return int((Decimal(value or 0) * 100).to_integral_value(ROUND_HALF_EVEN))
+
+
+def totals(rows) -> dict:
+    """(trips, revenue) per zone-day -> row count, trips and revenue as exact integer cents."""
+    rows = list(rows)
+    revenue_cents = sum(cents(revenue) for _, revenue in rows)
+    return {
+        "rows": len(rows),
+        "trips": sum(int(trips) for trips, _ in rows),
+        "revenue_cents": revenue_cents,
+        "revenue": f"{Decimal(revenue_cents).scaleb(-2):.2f}",
+    }
+
+
+def mismatches(sides: dict[str, dict]) -> list[str]:
+    """Every side must equal the first exactly on rows, trips and revenue cents; [] means an exact match."""
+    (ref_name, ref), *others = sides.items()
+    return [
+        f"{key}: {name}={side[key]} != {ref_name}={ref[key]}"
+        for key in ("rows", "trips", "revenue_cents")
+        for name, side in others
+        if side[key] != ref[key]
+    ]
+
+
 def timed_query(trino, sql: str) -> dict:
     cur = trino.cursor()
     t0 = time.monotonic()
     cur.execute(sql)
     rows = cur.fetchall()
     seconds = time.monotonic() - t0
-    return {
-        "seconds": round(seconds, 2),
-        "rows": len(rows),
-        "trips": sum(r[2] for r in rows),
-        "revenue": round(float(sum(r[3] or 0 for r in rows)), 2),
-    }
+    return {"seconds": round(seconds, 2), **totals((r[2], r[3]) for r in rows)}
 
 
 def main() -> None:
@@ -125,28 +151,22 @@ def main() -> None:
             sys.exit(f"no raw trips for {arg}: run tlc_backfill first")
         timed_query(trino, dw_q)  # warm-up too, so neither Trino number is a cold run
         dw = timed_query(trino, dw_q)
-        sums = [dq.collect_curated_reconciliation(trino, m)[0] for m in months]
-        c_trips, c_rev = sum(t for t, _ in sums), sum(r for _, r in sums)
-        cur.execute(f"SELECT count(*) FROM lake.curated.daily_zone_metrics WHERE {parts}")
-        curated_rows = cur.fetchone()[0]
+        cur.execute(f"SELECT trips, revenue FROM lake.curated.daily_zone_metrics WHERE {parts}")
+        curated = totals(cur.fetchall())
         cur.execute(f"SELECT count(*) FROM lake.raw.yellow_trips WHERE {parts}")
         raw_rows_in_partitions = cur.fetchone()[0]
 
-    spark = {"seconds": round(spark_s, 2), "rows": curated_rows, "trips": c_trips, "revenue": round(c_rev, 2)}
-    tol = dq.RECONCILE_TOLERANCE
-    match = all(
-        abs(spark[k] - other[k]) <= tol * abs(other[k]) for other in (raw, dw) for k in ("trips", "revenue")
-    )
-    if not match:
-        sys.exit(f"totals do not match, not writing results: spark={spark} raw={raw} dw={dw}")
+    spark = {"seconds": round(spark_s, 2), **curated}
+    diffs = mismatches({"spark_job": spark, "trino_over_raw_lake": raw, "trino_over_warehouse": dw})
+    if diffs:
+        sys.exit(f"totals do not match exactly, not writing results: {'; '.join(diffs)}")
     numbers = {
         "months": months,
         "raw_rows_in_partitions": raw_rows_in_partitions,
         "spark_job": spark,
         "trino_over_raw_lake": raw,
         "trino_over_warehouse": dw,
-        "totals_match_within_tolerance": match,
-        "tolerance": tol,
+        "totals_match_exactly": True,
         "speedup_vs_trino_raw_x": round(raw["seconds"] / spark["seconds"], 2) if spark["seconds"] else None,
     }
     path = write_results(
@@ -156,7 +176,7 @@ def main() -> None:
         numbers,
     )
     print(f"wrote {path}: spark {spark_s:.1f}s, trino raw {raw['seconds']}s, trino dw {dw['seconds']}s")
-    print(f"totals match: {match}")
+    print(f"totals match exactly: {spark['rows']} rows, {spark['trips']} trips, revenue {spark['revenue']}")
 
 
 if __name__ == "__main__":
