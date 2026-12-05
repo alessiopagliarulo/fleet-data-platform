@@ -1,0 +1,84 @@
+{
+  "generated_at": "2026-12-05T21:51:07+00:00",
+  "git_sha": "371504d",
+  "baseline": "schema-only baseline, Sonnet 5.5, 29 free-form questions: 26/29",
+  "numbers": {
+    "method": {
+      "design": "paired binary outcomes, one run per question",
+      "test": "two-sided exact McNemar (binomial on discordant pairs), alpha 0.05, rejects only when p < 0.05",
+      "power": "exact enumeration; counts only rejections in favour of semantic; target 0.8",
+      "check": "Monte Carlo, numpy default_rng seed 0, 200000 reps",
+      "mde_grid_step": 0.001,
+      "sample_size_search_bound": 1500,
+      "assumptions": {
+        "observed_discordance": "g + l fixed at the observed discordant rate (4/29); the effect g - l can be at most that",
+        "observed_gain_loss_ratio": "g / l fixed at the observed 3 gains : 1 loss, so g + l = 2 x effect",
+        "no_losses": "l = 0, every discordant question is a gain (best case for the test)"
+      }
+    },
+    "inputs": {
+      "source": "results/agent_eval.json",
+      "source_git_sha": "d8deaf0ca4a01dc00270145a7dbfca0dca369985",
+      "comparison": "free_form, claude-sonnet-5-5, semantic vs baseline, lenient scoring",
+      "n": 29,
+      "baseline_passed": 26,
+      "semantic_passed": 28,
+      "only_semantic_right": 3,
+      "only_baseline_right": 1,
+      "discordant": 4,
+      "observed_mcnemar_p": 0.625
+    },
+    "ceiling": {
+      "max_gain_questions": 3,
+      "max_gain_points": 10.3,
+      "best_possible_mcnemar_p": 0.25,
+      "note": "even if semantic fixed all 3 baseline misses and broke nothing, McNemar p would be 0.25: no improvement over this baseline is detectable at n = 29"
+    },
+    "mde_at_n29": {
+      "observed_discordance": {
+        "mde": null,
+        "max_power": 0.1984,
+        "at_effect": 0.137,
+        "note": "80% power is not reachable under this assumption at n = 29"
+      },
+      "observed_gain_loss_ratio": {
+        "mde": null,
+        "max_power": 0.7188,
+        "at_effect": 0.493,
+        "note": "80% power is not reachable under this assumption at n = 29"
+      },
+      "no_losses": {
+        "mde": 0.259,
+        "mde_questions": 7.51,
+        "power_at_mde": 0.8002,
+        "simulated_power_at_mde": 0.8
+      }
+    },
+    "n_for_5_point_gain": {
+      "observed_discordance": {
+        "gain": 0.093966,
+        "loss": 0.043966,
+        "first_n": 457,
+        "n_from_which_power_stays": 457,
+        "power_at_first_n": 0.8009,
+        "simulated_power_at_first_n": 0.8007
+      },
+      "observed_gain_loss_ratio": {
+        "gain": 0.075,
+        "loss": 0.025,
+        "first_n": 337,
+        "n_from_which_power_stays": 337,
+        "power_at_first_n": 0.8007,
+        "simulated_power_at_first_n": 0.8007
+      },
+      "no_losses": {
+        "gain": 0.05,
+        "loss": 0.0,
+        "first_n": 157,
+        "n_from_which_power_stays": 157,
+        "power_at_first_n": 0.8017,
+        "simulated_power_at_first_n": 0.8013
+      }
+    }
+  }
+}
