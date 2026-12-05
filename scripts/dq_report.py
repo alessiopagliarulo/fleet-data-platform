@@ -9,7 +9,10 @@ Needs the stack up with 2024-01 backfilled. Defects:
   marked by batch_id, committed (Trino reads SQL Server over its own connection), then deleted; the month's
   row count and revenue are checked to match the pre-seed values, else the script fails.
   CDC (trips_cdc) only merges source_system 'ops' and the TLC backfill MERGE matches positive source_trip_ids,
-  so neither touches the marked rows (negative source_trip_ids).
+  so neither touches the marked rows (negative source_trip_ids). While the defect is live (a few minutes),
+  other warehouse readers (API, agent, a manual data_quality DAG run) see the doubled day, so run this with
+  nothing else reading 2024-01. A hard kill in that window leaves the marked rows until the next run, which
+  deletes them first.
 Writes results/dq_report.json.
 """
 
