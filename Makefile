@@ -1,4 +1,4 @@
-.PHONY: check spark-test e2e bench up down docs eval
+.PHONY: check spark-test e2e bench bench-data up down docs eval
 
 check:  ## lint + unit tests, no Docker
 	uv run ruff check .
@@ -19,7 +19,9 @@ e2e:  ## full stack: backfill, simulator, CDC, DQ, API, agent
 
 SPARK_MONTHS ?= 2024-01:2024-12  # needs those months backfilled (see README)
 
-bench:  ## writes results/*.json (stack must be up); pauses the live simulator and CDC DAG meanwhile
+bench: bench-data eval  ## every results/*.json, including the paid agent eval
+
+bench-data:  ## results/*.json except the agent eval (no LLM spend); stack must be up; pauses the simulator and CDC DAG meanwhile
 	docker compose stop simulator
 	docker compose exec -T airflow-scheduler airflow dags pause trips_cdc
 	uv run python scripts/bench_load.py; s=$$?; \
@@ -28,7 +30,6 @@ bench:  ## writes results/*.json (stack must be up); pauses the live simulator a
 	uv run python scripts/bench_spark.py --months $(SPARK_MONTHS)
 	uv run python scripts/dq_report.py
 	uv run python scripts/bench_api.py
-	$(MAKE) eval
 
 eval:  ## agent eval: free-form test split + generated set, Sonnet and Haiku; pauses live writers meanwhile
 	docker compose stop simulator
