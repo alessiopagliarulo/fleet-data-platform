@@ -18,6 +18,12 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/runbook.md](docs/ru
 [docs/query-plans.md](docs/query-plans.md), metric definitions in [docs/metrics.md](docs/metrics.md)
 (generated from `semantic/metrics.yaml`).
 
+![Demo: the /demo page takes a question, then shows the agent's answer, a chart, the result table and the SQL it ran](docs/demo.gif)
+
+The answer in this GIF is replayed from a recorded eval run (Claude Sonnet 5.5, question q31), not a live call;
+the rows come from running the recorded SQL again, read-only, against the warehouse. Re-record with
+`uv run --with playwright --with pillow python scripts/capture_demo.py` (stack up).
+
 ## Run it
 
 Needs Docker Desktop with 12 GB memory (on Apple Silicon, turn on Rosetta for x86/amd64 emulation:
